@@ -1,0 +1,60 @@
+# The application on Azure Container Apps: one replica running the published image, unchanged (docs/SDD.md section 19).
+#
+# ${IMAGE}, ${REGISTRY_SERVER}, ${IDENTITY_ID} and ${ENVIRONMENT_ID} are filled in when the file is applied, with
+# envsubst, because the registry's name is yours and the other three hold the subscription's ID, which stays out of
+# this repository. Everything that differs from the other platforms is a setting here, never code.
+# docs/INSTALL-azure-container-apps.md applies it with az containerapp create --yaml.
+location: centralus
+# The identity the app pulls its image as. It holds the pull role on the registry and nothing else; the application
+# calls no Azure API.
+identity:
+  type: UserAssigned
+  userAssignedIdentities:
+    "${IDENTITY_ID}": {}
+properties:
+  environmentId: "${ENVIRONMENT_ID}"
+  configuration:
+    # Public, on a name and a certificate Azure provides. HTTPS ends at the ingress, which forwards plain HTTP to the
+    # image's own port 8080; nothing sets PORT.
+    ingress:
+      external: true
+      targetPort: 8080
+    registries:
+      - server: "${REGISTRY_SERVER}"
+        identity: "${IDENTITY_ID}"
+  template:
+    containers:
+      - name: web
+        image: "${IMAGE}"
+        # Container Apps' smallest size, 0.25 vCPU and 0.5 GiB.
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        # No ForwardedHeaders__ForwardLimit: the ingress supplies one entry of X-Forwarded-For, the caller's address,
+        # so the default of 1 applies (docs/SDD.md, decision D11).
+        env:
+          - name: Heartbeat__WaitInSeconds
+            value: "60"
+        # Startup and liveness use /healthz/ping, which has no dependencies, so a failing dependency never makes
+        # Container Apps restart the replica. Readiness uses /healthz/ready. The timings are GKE's.
+        probes:
+          - type: Startup
+            httpGet:
+              path: /healthz/ping
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 30
+          - type: Liveness
+            httpGet:
+              path: /healthz/ping
+              port: 8080
+            periodSeconds: 10
+          - type: Readiness
+            httpGet:
+              path: /healthz/ready
+              port: 8080
+            periodSeconds: 5
+    # One replica, always: the app never scales to zero, so the heartbeat never stops (docs/SDD.md, decision D13).
+    scale:
+      minReplicas: 1
+      maxReplicas: 1

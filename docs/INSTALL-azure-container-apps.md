@@ -1,0 +1,165 @@
+# Install: Azure Container Apps
+
+Deploys the published container image, unchanged, to Azure Container Apps. The image is copied from GitHub Container Registry (`ghcr.io`) into Azure Container Registry, and the app is created from the file in `deploy/azure-container-apps/` ([SDD.md](SDD.md), section 19).
+
+**These steps have not been run yet.** They were written on 2026-11-27 from Microsoft's documentation. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
+
+## Before you begin
+
+These instructions use one placeholder:
+
+- `<your-registry-name>` — A name you choose for your Azure Container Registry. It must be 5 to 50 lowercase letters and numbers, and no one else in Azure may be using it.
+
+Replace it with your own value when following the instructions. Do not commit your registry's name, your subscription's ID or your app's address to this repository. The commands look up the subscription's ID for themselves, so you never type it.
+
+## Prerequisites
+
+- **An Azure subscription.** A free trial is sufficient.
+- **Azure Cloud Shell.** Open it using the terminal icon in the Azure portal's top bar, and choose **Bash**. It includes the Azure CLI (`az`) and Git, signed in as you, so nothing needs to be installed on your local machine.
+- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1111.5`. The package is public, so Azure copies it without signing in to GitHub.
+
+**All commands in this guide run in Cloud Shell**, from a clone of this repository. The first time, clone it:
+
+```bash
+git clone https://github.com/mattonweb/Multi-Cloud-DotNet-Container.git
+```
+
+```bash
+cd Multi-Cloud-DotNet-Container
+```
+
+After that, open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
+
+Shell variables are scoped to the current Cloud Shell session. Set this one at the start of every session, because most steps use it:
+
+```bash
+REGISTRY=<your-registry-name>
+```
+
+**Cost.** The registry and the running app both cost money while they exist. A free trial's credit covers them; check Azure's pricing pages for current prices. Everything these steps create goes into one resource group, `multi-cloud`, and deleting that group deletes all of it.
+
+## One-time setup
+
+1. **Turn on the services.** A new subscription has them switched off. Each command waits until the service is ready, which can take a minute or two.
+
+   ```bash
+   az provider register --namespace Microsoft.App --wait
+   ```
+
+   ```bash
+   az provider register --namespace Microsoft.OperationalInsights --wait
+   ```
+
+   ```bash
+   az provider register --namespace Microsoft.ContainerRegistry --wait
+   ```
+
+   ```bash
+   az provider register --namespace Microsoft.ManagedIdentity --wait
+   ```
+
+2. **Create the resource group.** A resource group is a folder for everything that belongs together. `centralus` is in Iowa; any region works if it is used throughout.
+
+   ```bash
+   az group create --name multi-cloud --location centralus
+   ```
+
+3. **Create the image registry.** Basic is the smallest size.
+
+   ```bash
+   az acr create --name $REGISTRY --resource-group multi-cloud --sku Basic
+   ```
+
+4. **Create the identity the app pulls its image as**, and let it pull from the registry. The identity can do nothing else, and no password is stored anywhere.
+
+   ```bash
+   az identity create --name multi-cloud-pull --resource-group multi-cloud
+   ```
+
+   ```bash
+   az role assignment create --role AcrPull --assignee-object-id $(az identity show --name multi-cloud-pull --resource-group multi-cloud --query principalId --output tsv) --assignee-principal-type ServicePrincipal --scope $(az acr show --name $REGISTRY --query id --output tsv)
+   ```
+
+5. **Create the Container Apps environment.** An environment is the place apps run in. Creating it also creates a Log Analytics workspace, where the app's logs go. It takes a few minutes.
+
+   ```bash
+   az containerapp env create --name multi-cloud --resource-group multi-cloud --location centralus
+   ```
+
+## Build
+
+Nothing is built here. Azure runs a copy of the image **Publish image** pushed to `ghcr.io`, the same bytes. Name it by its tag. The tag below is an example, so use the newest tag you have:
+
+```bash
+TAG=2026.1111.5
+```
+
+1. **Copy the image**, registry to registry.
+
+   ```bash
+   az acr import --name $REGISTRY --source ghcr.io/mattonweb/multi-cloud-dotnet-container:$TAG --image multi-cloud-dotnet-container:$TAG
+   ```
+
+2. **Read the copy's digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag; for `2026.1111.5` it starts with `sha256:1632bb0b`.
+
+   ```bash
+   DIGEST=$(az acr repository show --name $REGISTRY --image multi-cloud-dotnet-container:$TAG --query digest --output tsv) && echo $DIGEST
+   ```
+
+## Run
+
+1. **Name the four values the app's file needs.** The file is `deploy/azure-container-apps/container-app.yaml`. It leaves out the image, the registry, the identity and the environment, because your registry's name is yours and the others hold your subscription's ID.
+
+   ```bash
+   export IMAGE=$REGISTRY.azurecr.io/multi-cloud-dotnet-container@$DIGEST
+   ```
+
+   ```bash
+   export REGISTRY_SERVER=$REGISTRY.azurecr.io
+   ```
+
+   ```bash
+   export IDENTITY_ID=$(az identity show --name multi-cloud-pull --resource-group multi-cloud --query id --output tsv)
+   ```
+
+   ```bash
+   export ENVIRONMENT_ID=$(az containerapp env show --name multi-cloud --resource-group multi-cloud --query id --output tsv)
+   ```
+
+2. **Create the app.** `envsubst` fills the four values into a copy of the file in your home directory, and Azure creates the app from that copy. Expect the name of the first revision, such as `multi-cloud--abc1234`.
+
+   ```bash
+   envsubst '$IMAGE $REGISTRY_SERVER $IDENTITY_ID $ENVIRONMENT_ID' < deploy/azure-container-apps/container-app.yaml > ~/container-app.yaml
+   ```
+
+   ```bash
+   az containerapp create --name multi-cloud --resource-group multi-cloud --yaml ~/container-app.yaml --query properties.latestRevisionName --output tsv
+   ```
+
+3. **Wait for the app to answer.** Azure gives the app a public HTTPS address. This repeats until that address answers `up`:
+
+   ```bash
+   URL=https://$(az containerapp show --name multi-cloud --resource-group multi-cloud --query properties.configuration.ingress.fqdn --output tsv) && until [ "$(curl -s $URL/healthz/ping)" = "up" ]; do echo "waiting for the app..."; sleep 10; done; echo "ready at $URL"
+   ```
+
+To deploy another image later, run the Build steps with its tag, set `IMAGE` again, and give the app the new image. Azure starts a new revision, and the old one writes its `Stopping` heartbeat.
+
+```bash
+az containerapp update --name multi-cloud --resource-group multi-cloud --image $IMAGE --query properties.latestRevisionName --output tsv
+```
+
+---
+
+## What is different here
+
+Nothing below has been seen in a running app yet. It is what Microsoft's documentation says to expect.
+
+- **The platform** is row 3 of the table in [SDD.md](SDD.md) section 5: Container Apps sets `CONTAINER_APP_NAME`, `CONTAINER_APP_REVISION` and `CONTAINER_APP_REPLICA_NAME`, so the application reports "Azure Container Apps", `azure`, `azure.container_apps`, the app, the revision and the replica, and no region. An image published before 2026-11-27, such as `2026.1111.5`, does not know this row and reports a different platform.
+- **HTTPS ends at Azure's ingress**, on a name and a certificate Azure provides, as on Cloud Run. The container gets plain HTTP on port 8080. A caller who uses plain HTTP is redirected to HTTPS.
+- **One forwarded entry.** The ingress supplies one entry of `X-Forwarded-For`, the caller's address, so the default `ForwardedHeaders__ForwardLimit` of 1 applies and nothing sets it.
+- **The port** is the image's own 8080; nothing sets `PORT`. Container Apps sets `CONTAINER_APP_PORT`, which the application does not read.
+- **Container Apps probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`. None of them appears in the request log.
+- **One replica, always.** The app never scales to zero, so the heartbeat never stops. Container Apps' own default is to scale to zero when no requests arrive.
+- **The logs** go to the Log Analytics workspace the environment created, in the table `ContainerAppConsoleLogs_CL`, with each JSON line in the column `Log_s`.
+- **The app pulls its image as a managed identity.** The registry's admin password stays off.
+- **The service is public**: anyone with its address can call every route.
