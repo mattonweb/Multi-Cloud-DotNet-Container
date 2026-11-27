@@ -85,6 +85,10 @@ AWS ECS on Fargate is the remaining phase. Its deployment design and manual inst
 
 ## Repository contents
 
+### Start here
+
+- [How deployment works](docs/HOW-DEPLOYMENT-WORKS.md) — How the image is built once and deployed to each platform, and what each file is for.
+
 ### Install guides
 
 - [Local development with Docker](docs/INSTALL-local-docker.md)

@@ -30,6 +30,8 @@ cd Multi-Cloud-DotNet-Container
 
 After that, open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
 
+The clone is for one settings file, `deploy/azure-container-apps/container-app.yaml`, which tells Azure how to run the image. Nothing is built in Cloud Shell, and the source code in the clone is not used. [HOW-DEPLOYMENT-WORKS.md](HOW-DEPLOYMENT-WORKS.md) explains how the pieces fit together.
+
 Shell variables are scoped to the current Cloud Shell session. Set this one at the start of every session, because most steps use it:
 
 ```bash

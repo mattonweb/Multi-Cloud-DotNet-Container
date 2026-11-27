@@ -30,6 +30,7 @@
   line (no line breaks inside a paragraph). Do not add those sections back. `docs/INSTALL-aws-ecs.md` has not been
   rewritten this way yet.
 - **2026-11-27 (attended session with Matt): Azure is next, on three platforms** (`docs/SDD.md` section 19, decision D13): Container Apps (phase 5), then App Service (phase 6), then Azure Kubernetes Service (phase 7). Phase 5 is designed and its row is in the platform table and the code; nothing is deployed. `docs/INSTALL-azure-container-apps.md` and `deploy/azure-container-apps/` are written from Microsoft's documentation and not run yet; the `deploy` scope covers the folder. AWS (phase 4) stays in progress. The design now names the Kubernetes, container and local process rows of the platform table instead of numbering them, because the new row moved them down.
+- **2026-11-27 (attended session with Matt): `docs/HOW-DEPLOYMENT-WORKS.md` is new**, asked for by Matt: a page for every cloud that shows, with two diagrams, how the image is built once and deployed per platform, which file is read when, and what is done once by hand against what a workflow repeats. Keep it free of any one cloud's commands, and update its tables when a platform or a workflow is added.
 
 Orientation for Claude Code sessions in this repository. It is **public** and exists for one purpose: one small
 ASP.NET Core MVC application, built into one container image, deployed unchanged to several clouds, with a
@@ -106,6 +107,7 @@ deploy/
   azure-container-apps/                    the container app's definition; four values are filled in when applied
 docs/
   SDD.md                                   the solution design
+  HOW-DEPLOYMENT-WORKS.md                  the map: build once, deploy per platform, and what each file is for
   INSTALL-local-docker.md                  run it with dotnet, run it with Docker
   INSTALL-local-podman.md                  the same image with Podman, and what differs; not run yet
   INSTALL-<cloud>.md                       one per cloud, added by later phases
