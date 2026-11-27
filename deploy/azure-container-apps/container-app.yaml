@@ -16,9 +16,13 @@ properties:
   configuration:
     # Public, on a name and a certificate Azure provides. HTTPS ends at the ingress, which forwards plain HTTP to the
     # image's own port 8080; nothing sets PORT.
+    # allowInsecure is Azure's default, false, which redirects plain HTTP to HTTPS. It is written out because
+    # az containerapp create --yaml otherwise sends it as null, and Azure refuses the request with "The JSON value
+    # could not be converted to System.Boolean".
     ingress:
       external: true
       targetPort: 8080
+      allowInsecure: false
     registries:
       - server: "${REGISTRY_SERVER}"
         identity: "${IDENTITY_ID}"
