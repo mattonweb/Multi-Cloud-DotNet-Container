@@ -9,8 +9,11 @@
 # What must exist in Azure before the first run, all in the resource group multi-cloud:
 #   - a user-assigned managed identity, github-deployer, with the Contributor role on that resource group only;
 #   - on that identity, a federated credential whose issuer is https://token.actions.githubusercontent.com and whose
-#     subject is repo:<owner>/<repository>:ref:refs/heads/main, so only a run on this repository's main branch can
-#     sign in as it.
+#     subject is exactly the one GitHub presents for this repository's main branch, so only a run on that branch can
+#     sign in as it. GitHub's subject carries the owner's and the repository's numeric IDs,
+#     repo:<owner>@<owner-id>/<repository>@<repository-id>:ref:refs/heads/main, not the plain
+#     repo:<owner>/<repository>:ref:refs/heads/main. The sign-in step prints it as "subject claim", so a run that
+#     fails to sign in shows the value the credential needs.
 # What must exist in this repository, as secrets so GitHub masks them in this public repository's run logs:
 #   AZURE_CLIENT_ID (the identity's client ID), AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and AZURE_REGISTRY_NAME.
 
