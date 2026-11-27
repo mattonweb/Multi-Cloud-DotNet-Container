@@ -32,7 +32,7 @@ defect in the design, and is raised before it is made.
 | 2 | Google Cloud Run, with `docs/INSTALL-gcp-cloud-run.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (section 14); not designed here |
 | 3 | Google Kubernetes Engine, with `docs/INSTALL-gcp-gke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (sections 14, 17) |
 | 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
-| 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | In progress: designed in section 19 and deployed by hand on 2026-11-27, with an image published before its platform row existed (section 14); a newer image and its workflow are to come |
+| 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | In progress: designed in section 19, and deployed by hand and confirmed on 2026-11-27 (section 14); its workflow is to come |
 | 6 | Azure App Service, running the image as a custom container, with its own install file | Planned, after phase 5; not designed yet |
 | 7 | Azure Kubernetes Service, with its own install file | Planned, after phase 6; not designed yet |
 
@@ -515,6 +515,13 @@ turns out different is corrected here in the same change that discovers it.
 - **The file is otherwise taken as written.** The app was created with the three probes, the one replica, the smallest size, and the registry named with the identity that pulls from it. The role assignment made by hand was enough: the replica pulled the image and started.
 - **Azure Cloud Shell has `envsubst`**, and a registry is created with its admin user off. A Cloud Shell session that disconnects loses its shell variables but nothing in Azure.
 
+**Confirmed on Azure Container Apps by a second deploy, 2026-11-27**, with image `2026.1127.6`, the first published with the Container Apps row:
+
+- **Row 3 of the platform table.** The root route reported "Azure Container Apps", `azure`, `azure.container_apps`, the app's name as the service, the revision, and the replica's name as the instance, with no region, as the table says. Every log line carried `cloud.provider` and `cloud.platform`.
+- **`az containerapp update --image` deploys a newer image as a new revision** and leaves the app's other settings alone. The new image's digest in Azure Container Registry matched the publish run's, `sha256:d2da7dfd…`.
+- **A replica Container Apps replaces stops politely.** The old replica kept answering requests while the new one started, wrote `Running` 7, and then wrote `Stopping` 8 about 45 seconds after the new replica's `Started`. No heartbeat was missing from either session.
+- **A Log Analytics workspace keeps each line whole and searchable.** The table `ContainerAppConsoleLogs_CL` holds the JSON line in its `Log_s` column, as the application wrote it and without the live stream's `F ` marker, about a second after it was written. A query reads a field with `parse_json(Log_s)`.
+
 **Still to confirm:**
 
 - That Podman builds and runs the image with no change to the `Dockerfile`, the `.dockerignore` or the code
@@ -539,13 +546,10 @@ turns out different is corrected here in the same change that discovers it.
   "preconfigured defaults" but does not list them.
 - How Deploy to AWS ECS signs in. The new experience's managed policies deny `iam:*Provider*` on both its Free and
   Paid plans, which blocks the OpenID Connect provider that keyless sign-in with GitHub's token needs (section 18).
-- Row 3 of the platform table, in phase 5. Microsoft documents that Container Apps sets `CONTAINER_APP_NAME`, `CONTAINER_APP_REVISION` and `CONTAINER_APP_REPLICA_NAME` in every app's container. The image deployed on 2026-11-27 predates the row, so the application has not yet named Azure: that waits for the next run of Publish image.
-- That `az containerapp update --image` deploys a newer image as a new revision and leaves the app's other settings alone.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
-- That a replica Container Apps replaces writes its `Stopping` heartbeat, and how long Container Apps waits after the stop signal.
-- What a Log Analytics workspace makes of decision D8's `severity` and `message`: the live log stream shows the JSON line whole, behind a `F ` marker; whether the workspace's table keeps the marker, and how the line's fields are searched there, has not been looked at.
-- How long Container Apps waits after the stop signal. Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
+- How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
 - That a free trial subscription can create the federated credential Deploy to Azure Container Apps needs (section 19).
+- That Deploy to Azure Container Apps runs as written. It was written on 2026-11-27 from the hand-run steps and from the sign-in action's own documentation, and has not been run: the sign-in, the Azure CLI on the runner, and the Contributor role's reach are all untested.
 
 ## 15. Decisions
 
@@ -583,7 +587,7 @@ deploy workflow once its manual steps have been run and pass.
 | Deploy to Google Cloud Run | `.github/workflows/deploy-gcp-cloud-run.yml` | Takes a published tag, or, left blank, the newest tag on `ghcr.io`; signs in to Google through Workload Identity Federation; copies the image into Artifact Registry and checks the digest is unchanged; deploys that digest to the existing service; checks the new revision answers |
 | Deploy to Google Kubernetes Engine | `.github/workflows/deploy-gcp-gke.yml` | The same first three steps, with the same service account; then applies `deploy/gke/` with the image's digest, waits for the rollout, checks every new pod runs that digest, and checks through the load balancer that a new pod answers `up`, reports "Kubernetes", and reports the caller's address rather than the load balancer's. The cluster must already exist |
 | Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
-| Deploy to Azure Container Apps | to come, once phase 5's manual steps pass | The same shape: sign in to Azure without a stored key (section 19); copy into Azure Container Registry and check the digest; deploy that digest as a new revision; check the new revision answers |
+| Deploy to Azure Container Apps | `.github/workflows/deploy-azure-container-apps.yml`, written 2026-11-27 and not run yet | Takes a published tag, or the newest; signs in to Azure as a managed identity that trusts GitHub's token (section 19); has Azure Container Registry import the image and checks the digest is unchanged; gives that digest to the existing app as a new revision; waits until that revision answers, names Azure, and reports `https`. The app must already exist |
 
 - **The image is built once.** Every cloud runs the same digest: the publish run's digest is the digest each deploy
   copies, checks and deploys. That is the design's one rule, shown rather than assumed.
@@ -688,5 +692,5 @@ The same image on Azure Container Apps, deployed by hand first from `docs/INSTAL
 - **The app's definition is a YAML file, `deploy/azure-container-apps/container-app.yaml`**, as GKE's manifests and ECS's task definition are, created with `az containerapp create --yaml`. Its image, registry, identity and environment are filled in by `envsubst` when it is applied: the registry's name is the owner's own, and the other three hold the subscription's ID, which stays out of this repository. The file writes `allowInsecure: false` out, though it is Azure's default, because the command sends a setting the file leaves out as `null` and Azure refuses that one (section 14).
 - **The manual steps run in Azure Cloud Shell**, the portal's own terminal, with plain Azure CLI commands, as Google Cloud Shell ran Google's. Infrastructure as code, if it comes, comes later (section 2).
 - **The subscription is a free trial**: a $200 credit for 30 days from 2026-11-27. The three Azure phases are meant to fit inside both.
-- **The deploy workflow signs in without a stored key**, as Google's does: Azure trusts GitHub's own token for this repository's `main` branch through a federated credential, and the subscription's and tenant's identifiers are repository secrets. Whether a free trial allows that is confirmed when the workflow is written.
+- **The deploy workflow signs in without a stored key**, as Google's does. A second managed identity, `github-deployer`, holds a federated credential that trusts GitHub's own token for this repository's `main` branch and no other. It has the Contributor role on the `multi-cloud` resource group only, which is enough to import an image, update the app and hand the app its pull identity; three narrower roles would do the same and were the alternative. The identity's client ID, the tenant's and subscription's IDs and the registry's name are repository secrets. A managed identity was chosen over an app registration because it lives in the resource group and is deleted with it. Whether a free trial allows the federated credential is confirmed by the workflow's first run.
 - **Row 3 of the platform table** applies: "Azure Container Apps", `azure`, `azure.container_apps`, the app's name as the service, its revision, and the replica's name as the instance, with no region. The images published before this row was added, `2026.1111.5` the newest, do not hold it: on Container Apps they report "Kubernetes", because a replica carries Kubernetes's variable too (section 14). A new run of Publish image is needed before the application names Azure.

@@ -96,6 +96,7 @@ AWS ECS on Fargate is the remaining phase. Its deployment design and manual inst
 - [Google Cloud Run](docs/INSTALL-gcp-cloud-run.md)
 - [Google Kubernetes Engine](docs/INSTALL-gcp-gke.md)
 - [AWS ECS on Fargate](docs/INSTALL-aws-ecs.md) (deployment not yet tested)
+- [Azure Container Apps](docs/INSTALL-azure-container-apps.md)
 
 ### Source, design, and license
 
@@ -108,6 +109,7 @@ AWS ECS on Fargate is the remaining phase. Its deployment design and manual inst
 - `Dockerfile` and `.dockerignore` — The container image definition and build exclusions.
 - `deploy/gke/` — Kubernetes manifests for Google Kubernetes Engine.
 - `deploy/aws-ecs/` — ECS task definition for AWS Fargate.
+- `deploy/azure-container-apps/` — Container app definition for Azure Container Apps.
 - [`.github/workflows/`](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows) — GitHub Actions workflows:
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.

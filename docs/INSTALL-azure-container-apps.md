@@ -150,6 +150,24 @@ To deploy another image later, run the Build steps with its tag, set `IMAGE` aga
 az containerapp update --name multi-cloud --resource-group multi-cloud --image $IMAGE --query properties.latestRevisionName --output tsv
 ```
 
+## Publish and deploy with GitHub Actions
+
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.6`.
+2. **Deploy to Azure Container Apps** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing `multi-cloud` app as a new revision. It then waits until the new revision answers.
+
+The app must already exist, as created in the manual steps above. The deploy workflow changes only the app's image; it does not create or reconfigure the app.
+
+> **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
+>
+> - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
+> - [deploy-azure-container-apps.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-azure-container-apps.yml)
+>
+> All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
+>
+> The deploy workflow signs in to Azure without a stored key. Before it can run, your resource group needs a managed identity named `github-deployer` that trusts this repository's `main` branch, and your GitHub repository needs four secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `AZURE_REGISTRY_NAME`. The top of the workflow file lists what must exist. This guide does not cover that setup.
+
 ---
 
 ## What is different here
@@ -160,7 +178,8 @@ az containerapp update --name multi-cloud --resource-group multi-cloud --image $
 - **The port** is the image's own 8080; nothing sets `PORT`.
 - **Container Apps probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`. None of them appears in the request log.
 - **One replica, always.** The app never scales to zero, so the heartbeat never stops. Container Apps' own default is to scale to zero when no requests arrive.
-- **The logs** go to the Log Analytics workspace the environment created. To watch them as they are written, run `az containerapp logs show --name multi-cloud --resource-group multi-cloud --follow`; each line is the JSON the application wrote, behind a two-character marker, `F `.
+- **The logs** go to the Log Analytics workspace the environment created, in the table `ContainerAppConsoleLogs_CL`. Each JSON line is in the column `Log_s`, as the application wrote it, and a query reads a field with `parse_json(Log_s)`. To watch the logs as they are written, run `az containerapp logs show --name multi-cloud --resource-group multi-cloud --follow`; there each line has a two-character marker, `F `, in front.
+- **A replaced replica stops politely.** A new revision starts first and takes over, and then the old replica writes its `Stopping` heartbeat.
 - **The settings file spells out one of Azure's defaults.** `allowInsecure: false` is in the file because `az containerapp create --yaml` sends a setting the file leaves out as `null`, and Azure refuses the request.
 - **The app pulls its image as a managed identity.** The registry's admin password stays off.
 - **The service is public**: anyone with its address can call every route.
