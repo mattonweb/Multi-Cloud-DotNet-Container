@@ -203,6 +203,55 @@ public sealed class PlatformDetectorTests
     }
 
     /// <summary>
+    /// Unit test to verify that Azure App Service is recognized by its site name variable, and that the service,
+    /// region and instance are read while the revision, which App Service does not supply, stays absent.
+    /// </summary>
+    [TestMethod]
+    public void Detect_AppServiceVariablesSet_DescribesAzureAppService()
+    {
+        // Arrange (Given)
+        PlatformDetector detector = CreateDetector(new Dictionary<string, string>
+        {
+            ["WEBSITE_SITE_NAME"] = "multi-cloud-example",
+            ["REGION_NAME"] = "Central US",
+            ["WEBSITE_INSTANCE_ID"] = "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+            ["DOTNET_RUNNING_IN_CONTAINER"] = "true",
+        });
+
+        // Act (When)
+        PlatformDescription description = detector.Detect();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new PlatformName("Azure App Service"),
+            description.Name,
+            "The WEBSITE_SITE_NAME variable should identify Azure App Service.");
+        Assert.AreEqual(
+            new CloudProvider("azure"),
+            description.CloudProvider,
+            "App Service's provider should be OpenTelemetry's azure.");
+        Assert.AreEqual(
+            new CloudPlatform("azure.app_service"),
+            description.CloudPlatform,
+            "App Service's platform should be OpenTelemetry's azure.app_service.");
+        Assert.AreEqual(
+            new DeployedServiceName("multi-cloud-example"),
+            description.Service,
+            "The service's name should be read from WEBSITE_SITE_NAME.");
+        Assert.AreEqual(
+            new CloudRegion("Central US"),
+            description.Region,
+            "The region should be read from REGION_NAME.");
+        Assert.AreEqual(
+            new InstanceName("0f1e2d3c4b5a69788796a5b4c3d2e1f0"),
+            description.Instance,
+            "The instance should be read from WEBSITE_INSTANCE_ID.");
+        Assert.IsNull(
+            description.Revision,
+            "App Service supplies no revision in the table, so it should be absent.");
+    }
+
+    /// <summary>
     /// Unit test to verify that Kubernetes is recognized and named, that the pod's name is the instance, and that no
     /// cloud is claimed, since the cluster could be anyone's.
     /// </summary>
@@ -308,6 +357,7 @@ public sealed class PlatformDetectorTests
             ["K_SERVICE"] = "multi-cloud",
             ["ECS_CONTAINER_METADATA_URI_V4"] = "http://169.254.170.2/v4/example",
             ["CONTAINER_APP_NAME"] = "multi-cloud",
+            ["WEBSITE_SITE_NAME"] = "multi-cloud-example",
             ["KUBERNETES_SERVICE_HOST"] = "10.0.0.1",
             ["DOTNET_RUNNING_IN_CONTAINER"] = "true",
         });

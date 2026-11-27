@@ -28,6 +28,12 @@ internal static class PlatformSignatures
         new EnvironmentVariableName("CONTAINER_APP_NAME");
 
     /// <summary>
+    /// The variable Azure App Service sets to the app's name; it both identifies App Service and names the service.
+    /// </summary>
+    private static readonly EnvironmentVariableName AppServiceSiteName =
+        new EnvironmentVariableName("WEBSITE_SITE_NAME");
+
+    /// <summary>
     /// The variable a container sets to its host name, which Kubernetes sets to the pod's name.
     /// </summary>
     private static readonly EnvironmentVariableName HostName = new EnvironmentVariableName("HOSTNAME");
@@ -66,6 +72,16 @@ internal static class PlatformSignatures
             ServiceVariable = ContainerAppName,
             RevisionVariable = new EnvironmentVariableName("CONTAINER_APP_REVISION"),
             InstanceVariable = new EnvironmentVariableName("CONTAINER_APP_REPLICA_NAME"),
+        },
+        new PlatformSignature
+        {
+            IdentifiedBy = AppServiceSiteName,
+            Name = new PlatformName("Azure App Service"),
+            CloudProvider = new CloudProvider("azure"),
+            CloudPlatform = new CloudPlatform("azure.app_service"),
+            RegionVariable = new EnvironmentVariableName("REGION_NAME"),
+            ServiceVariable = AppServiceSiteName,
+            InstanceVariable = new EnvironmentVariableName("WEBSITE_INSTANCE_ID"),
         },
         new PlatformSignature
         {
