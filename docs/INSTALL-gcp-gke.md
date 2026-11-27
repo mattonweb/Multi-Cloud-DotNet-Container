@@ -112,7 +112,7 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 ## What is different here
 
-- **The platform** is row 3 of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Google's.
+- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Google's.
 - **HTTPS is not set up.** Google's load balancer answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
 - **Two proxies' entries in `X-Forwarded-For`.** Google's load balancer appends the caller's address and then its own public address, where Cloud Run's front end appends only the caller's. The first deploy, with the default of trusting one entry, reported the load balancer as the caller; the deployment now sets `ForwardedHeaders__ForwardLimit` to 2 ([SDD.md](SDD.md) decision D11), and the workflow's first run, with image `2026.1111.5`, reported the caller. The scheme is `http`, as the caller used.
 - **The port** is the image's own 8080; nothing sets `PORT`.

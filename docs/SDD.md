@@ -7,7 +7,7 @@ section 13. Section 14 says what the first build confirmed.
 ## 1. Purpose
 
 One small ASP.NET Core MVC application, built into one container image, that is later deployed unchanged to Google
-Cloud Run, Google Kubernetes Engine and AWS ECS. It is a placeholder application: it does nothing useful on its own,
+Cloud Run, Google Kubernetes Engine, AWS ECS and three Azure platforms. It is a placeholder application: it does nothing useful on its own,
 and exists so that a person can check that a platform is wired correctly.
 
 It answers five questions about any environment it is deployed to:
@@ -32,6 +32,9 @@ defect in the design, and is raised before it is made.
 | 2 | Google Cloud Run, with `docs/INSTALL-gcp-cloud-run.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (section 14); not designed here |
 | 3 | Google Kubernetes Engine, with `docs/INSTALL-gcp-gke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (sections 14, 17) |
 | 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
+| 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | In progress: designed in section 19 on 2026-11-27; not deployed yet |
+| 6 | Azure App Service, running the image as a custom container, with its own install file | Planned, after phase 5; not designed yet |
+| 7 | Azure Kubernetes Service, with its own install file | Planned, after phase 6; not designed yet |
 
 Each later phase adds an install file and whatever platform settings it needs. Each install file is written as
 plain command-line steps a person can follow by hand, and ends with a section recording what was different on that
@@ -206,12 +209,15 @@ injected abstraction so tests supply their own.
 |---|---|---|---|---|
 | 1 | `K_SERVICE` | Google Cloud Run | `gcp` / `gcp_cloud_run` | Service `K_SERVICE`, revision `K_REVISION` |
 | 2 | `ECS_CONTAINER_METADATA_URI_V4` | AWS ECS | `aws` / `aws_ecs` | Region `AWS_REGION` |
-| 3 | `KUBERNETES_SERVICE_HOST` | Kubernetes | absent | Instance `HOSTNAME` (the pod name) |
-| 4 | `DOTNET_RUNNING_IN_CONTAINER` | Container, platform not identified | absent | Instance `HOSTNAME` |
-| 5 | none of the above | Local process | absent | Instance: the machine name |
+| 3 | `CONTAINER_APP_NAME` | Azure Container Apps | `azure` / `azure.container_apps` | Service `CONTAINER_APP_NAME`, revision `CONTAINER_APP_REVISION`, instance `CONTAINER_APP_REPLICA_NAME` |
+| 4 | `KUBERNETES_SERVICE_HOST` | Kubernetes | absent | Instance `HOSTNAME` (the pod name) |
+| 5 | `DOTNET_RUNNING_IN_CONTAINER` | Container, platform not identified | absent | Instance `HOSTNAME` |
+| 6 | none of the above | Local process | absent | Instance: the machine name |
 
-**These variable names are from memory and are not verified.** Phase 1 can only prove rows 4 and 5. Each cloud phase
-checks its own row against what the platform actually sets and corrects this table and the code together.
+**These variable names are from memory and are not verified.** Phase 1 can only prove the last two rows. Each cloud
+phase checks its own row against what the platform actually sets and corrects this table and the code together.
+
+The Azure Container Apps row was added on 2026-11-27 from Microsoft's documentation, not from memory, and is still to be seen in a running replica (section 14). It sits above the Kubernetes row because Container Apps runs on Kubernetes, and a replica may carry that row's variable as well. Adding it moved the three rows below it down by one, so the rest of this document names those rows instead of numbering them.
 
 Public surface: `Configuration/`, `Contracts/` and `ServiceCollectionExtensions`, nothing else.
 
@@ -419,7 +425,7 @@ turns out different is corrected here in the same change that discovers it.
 - **The SDK appends the commit to the informational version by default** (an assembly built from this tree without
   the setting reports `1.0.0+61cc46e…`), and `IncludeSourceRevisionInInformationalVersion` set to `false` turns it off
   (`MultiCloud.Application.Web` reports `0.1.0`).
-- **Rows 4 and 5 of the platform table**: under `dotnet run` the platform is "Local process", named by the machine;
+- **The last two rows of the platform table**: under `dotnet run` the platform is "Local process", named by the machine;
   in a local container it is "Container, platform not identified", named by the container's host name.
 - **A build with no `.git` in its context raises no warning**: the image builds with warnings as errors and prints
   none.
@@ -482,7 +488,7 @@ turns out different is corrected here in the same change that discovers it.
 
 **Confirmed on Google Kubernetes Engine, deployed by hand, 2026-11-11** (section 17):
 
-- **Row 3 of the platform table.** The root route reported "Kubernetes", the pod's name as the instance, and no cloud
+- **The Kubernetes row of the platform table.** The root route reported "Kubernetes", the pod's name as the instance, and no cloud
   provider, platform, region, service or revision, as the table says.
 - **Google's load balancer passes the application's answers through**: `/healthz/ping` answered `up` with
   `X-Session-Id`, `X-Platform: Kubernetes` and `Via: 1.1 google`; 500, 403 and 404 arrived as
@@ -521,12 +527,22 @@ turns out different is corrected here in the same change that discovers it.
   "preconfigured defaults" but does not list them.
 - How Deploy to AWS ECS signs in. The new experience's managed policies deny `iam:*Provider*` on both its Free and
   Paid plans, which blocks the OpenID Connect provider that keyless sign-in with GitHub's token needs (section 18).
+- Row 3 of the platform table, in phase 5. Microsoft documents that Container Apps sets `CONTAINER_APP_NAME`, `CONTAINER_APP_REVISION` and `CONTAINER_APP_REPLICA_NAME` in every app's container; none has been seen in a running replica yet. Whether a replica also carries `KUBERNETES_SERVICE_HOST` is not documented; the row sits above the Kubernetes row either way.
+- That Container Apps leaves `PORT` unset. Microsoft documents `CONTAINER_APP_PORT`, the ingress's target port, and lists no `PORT`, so the image's own 8080 is expected to apply.
+- That forwarded headers are trusted behind the Container Apps ingress with the default limit of 1. Microsoft documents that the ingress sets `X-Forwarded-Proto` and supplies only the rightmost entry of `X-Forwarded-For`, which is one entry.
+- That `az acr import` copies the image from `ghcr.io` with its digest unchanged. Microsoft documents that it copies registry to registry with no Docker; its page does not name `ghcr.io` and does not promise the digest.
+- OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
+- That a replica Container Apps replaces writes its `Stopping` heartbeat, and how long Container Apps waits after the stop signal.
+- What a Log Analytics workspace makes of decision D8's `severity` and `message`: whether the JSON line arrives whole, and how its fields are searched.
+- How the container app's probes, its one replica and its image are set from the command line: the design expects a YAML file in `deploy/azure-container-apps/`, as on GKE and ECS, and the install file settles it.
+- That Azure Cloud Shell can run every step. Microsoft lists the Azure CLI, `git` and `kubectl`; whether it has `jq`, `envsubst` and a working Docker is checked before the install file is written.
+- That a free trial subscription can create the federated credential Deploy to Azure Container Apps needs (section 19).
 
 ## 15. Decisions
 
 Decided by Matt: on 2026-11-10, D1 to D5 taking the recommendations from the first review of this design, and D6 and
 D7 after the first container run; on 2026-11-11, D8 after the first Cloud Run deploy, D9 when the first workflows
-were written, D10 for phase 3, D11 after the first GKE deploy, and D12 for phase 4. Each one is provisional: the
+were written, D10 for phase 3, D11 after the first GKE deploy, and D12 for phase 4; on 2026-11-27, D13 for Azure. Each one is provisional: the
 cloud phases deploy the image for real, and a decision that does not survive that is changed here in the same change
 that finds it.
 
@@ -544,6 +560,7 @@ that finds it.
 | D10 | Phase 3 runs on a GKE Autopilot cluster, behind Google's HTTP load balancer from an Ingress, from plain manifests in `deploy/gke/`. GKE comes before AWS: Google Cloud is finished first | Sections 2, 17 |
 | D11 | How many entries of `X-Forwarded-For` to trust is the setting `ForwardedHeaders:ForwardLimit`, default 1, read by `Program.cs` like every other setting; GKE's deployment sets 2. A setting, not detection: the entries left of the platform's own are whatever the caller sent, so counting them cannot tell a proxy from a forgery. Decided after the first GKE deploy | Sections 4.4, 9, 17 |
 | D12 | Phase 4 runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deploy/aws-ecs/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written | Sections 2, 18 |
+| D13 | Azure comes next, on three platforms in this order: Container Apps (phase 5), App Service (phase 6) and Azure Kubernetes Service (phase 7). All three run the image copied from `ghcr.io` into one Azure Container Registry, as the other clouds copy it into theirs. Still the recommendation, not yet confirmed by Matt: the `centralus` region, and one Container Apps replica held so the heartbeat never stops | Sections 2, 19 |
 
 ## 16. Workflows
 
@@ -557,6 +574,7 @@ deploy workflow once its manual steps have been run and pass.
 | Deploy to Google Cloud Run | `.github/workflows/deploy-gcp-cloud-run.yml` | Takes a published tag, or, left blank, the newest tag on `ghcr.io`; signs in to Google through Workload Identity Federation; copies the image into Artifact Registry and checks the digest is unchanged; deploys that digest to the existing service; checks the new revision answers |
 | Deploy to Google Kubernetes Engine | `.github/workflows/deploy-gcp-gke.yml` | The same first three steps, with the same service account; then applies `deploy/gke/` with the image's digest, waits for the rollout, checks every new pod runs that digest, and checks through the load balancer that a new pod answers `up`, reports "Kubernetes", and reports the caller's address rather than the load balancer's. The cluster must already exist |
 | Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
+| Deploy to Azure Container Apps | to come, once phase 5's manual steps pass | The same shape: sign in to Azure without a stored key (section 19); copy into Azure Container Registry and check the digest; deploy that digest as a new revision; check the new revision answers |
 
 - **The image is built once.** Every cloud runs the same digest: the publish run's digest is the digest each deploy
   copies, checks and deploys. That is the design's one rule, shown rather than assumed.
@@ -593,7 +611,7 @@ steps pass (section 16). Decided by Matt on 2026-11-11 (decision D10).
   the service account Deploy to Google Cloud Run uses, given one more role: `roles/container.developer` on the
   project, which reaches the Kubernetes objects in the project's clusters. That is one cluster here; a project with
   others would narrow it with Kubernetes RBAC.
-- **Row 3 of the platform table** applies: "Kubernetes", the pod's name as the instance, no cloud provider. Nothing in
+- **The Kubernetes row of the platform table** applies: "Kubernetes", the pod's name as the instance, no cloud provider. Nothing in
   a pod's environment says the cluster is Google's, and the design makes no network call, so GKE reports itself as
   any Kubernetes. Whether to change that, for example with a variable the deployment sets, is open until the first
   deploy shows what the environment holds.
@@ -644,3 +662,22 @@ those steps pass (section 16). Each choice keeps AWS comparable with the two Goo
   key is stored anywhere (section 16). Matt decides when the workflow is written, after the manual steps pass.
 - **Row 2 of the platform table** applies: "AWS ECS", `aws`, `aws_ecs`, and the region from `AWS_REGION`, with no
   service, revision or instance. Which variables Fargate really sets is confirmed on the first deploy (section 14).
+
+## 19. Phase 5: Azure Container Apps
+
+The same image on Azure Container Apps, deployed by hand first from `docs/INSTALL-azure-container-apps.md`, then by a deploy workflow once those steps pass (section 16). It is the first of three Azure phases; App Service (phase 6) and Azure Kubernetes Service (phase 7) follow and are designed when they start (decision D13). Each choice keeps Azure comparable with the platforms before it. What this section takes from Microsoft's documentation, and has not yet seen, is listed in section 14.
+
+- **Container Apps is Azure's match for Cloud Run.** Azure runs the servers, gives the app a public HTTPS address, and replaces the app one revision at a time. Its smallest size, 0.25 vCPU and 0.5 GiB, is what the app asks for.
+- **One resource group, `multi-cloud`, holds everything Azure creates for this repository**, in the `centralus` region (Iowa), the match for Google's `us-central1`. Deleting the group deletes all of it, which neither Google nor AWS offers so simply. Phases 6 and 7 use the same group and region.
+- **Azure Container Registry holds the image**, copied from `ghcr.io` as Artifact Registry and ECR hold their copies. One registry, on the Basic tier, serves all three Azure phases. The copy is `az acr import`, which moves the image registry to registry with no Docker; the first run checks that the digest is unchanged (section 14). The package on `ghcr.io` is public, so the copy needs no GitHub sign-in. A registry's name is unique across all of Azure, so the install file shows a placeholder for it.
+- **The app pulls its image as its own identity**, a managed identity that holds the pull role on the registry and nothing else. The registry's admin password stays off, so no password is stored anywhere.
+- **Azure's ingress in front, public, forwarding to port 8080.** HTTPS ends at the ingress, on a name Azure provides with its own certificate, as on Cloud Run; plain HTTP is redirected to HTTPS, which is Azure's default. The ingress supplies one entry of `X-Forwarded-For`, so the default `ForwardedHeaders:ForwardLimit` of 1 applies and nothing sets it (decision D11).
+- **One replica, always.** The least and the most are both 1, so the app never scales to zero and the heartbeat never stops. Scale to zero, Container Apps' default and what Cloud Run does, was the alternative.
+- **Probes are platform settings**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`, as on GKE. Without them Container Apps only checks that the port is open.
+- **Settings are environment variables on the app**, as on every platform: `Heartbeat__WaitInSeconds` is 60, and nothing else is set. `PORT` is not set; Container Apps sets `CONTAINER_APP_PORT`, which the application does not read.
+- **Logs go to a Log Analytics workspace**, which the Container Apps environment sends each replica's console to.
+- **The app's definition is expected to be a YAML file in `deploy/azure-container-apps/`**, as GKE's manifests and ECS's task definition are, with the image filled in when it is applied. The install file confirms that the command line takes the probes and the replica count that way.
+- **The manual steps run in Azure Cloud Shell**, the portal's own terminal, with plain Azure CLI commands, as Google Cloud Shell ran Google's. Infrastructure as code, if it comes, comes later (section 2).
+- **The subscription is a free trial**: a $200 credit for 30 days from 2026-11-27. The three Azure phases are meant to fit inside both.
+- **The deploy workflow signs in without a stored key**, as Google's does: Azure trusts GitHub's own token for this repository's `main` branch through a federated credential, and the subscription's and tenant's identifiers are repository secrets. Whether a free trial allows that is confirmed when the workflow is written.
+- **Row 3 of the platform table** applies: "Azure Container Apps", `azure`, `azure.container_apps`, the app's name as the service, its revision, and the replica's name as the instance, with no region. The images published before this row was added, `2026.1111.5` the newest, do not hold it: on Container Apps they report one of the two rows below it, and which one shows whether a replica carries Kubernetes's variable. A new run of Publish image is needed before the application names Azure.

@@ -21,6 +21,13 @@ internal static class PlatformSignatures
     private static readonly EnvironmentVariableName CloudRunService = new EnvironmentVariableName("K_SERVICE");
 
     /// <summary>
+    /// The variable Azure Container Apps sets to the app's name; it both identifies Container Apps and names the
+    /// service.
+    /// </summary>
+    private static readonly EnvironmentVariableName ContainerAppName =
+        new EnvironmentVariableName("CONTAINER_APP_NAME");
+
+    /// <summary>
     /// The variable a container sets to its host name, which Kubernetes sets to the pod's name.
     /// </summary>
     private static readonly EnvironmentVariableName HostName = new EnvironmentVariableName("HOSTNAME");
@@ -47,6 +54,18 @@ internal static class PlatformSignatures
             CloudProvider = new CloudProvider("aws"),
             CloudPlatform = new CloudPlatform("aws_ecs"),
             RegionVariable = new EnvironmentVariableName("AWS_REGION"),
+        },
+        new PlatformSignature
+        {
+            // Above the Kubernetes row: Container Apps runs on Kubernetes, and a replica may carry that row's
+            // variable as well.
+            IdentifiedBy = ContainerAppName,
+            Name = new PlatformName("Azure Container Apps"),
+            CloudProvider = new CloudProvider("azure"),
+            CloudPlatform = new CloudPlatform("azure.container_apps"),
+            ServiceVariable = ContainerAppName,
+            RevisionVariable = new EnvironmentVariableName("CONTAINER_APP_REVISION"),
+            InstanceVariable = new EnvironmentVariableName("CONTAINER_APP_REPLICA_NAME"),
         },
         new PlatformSignature
         {

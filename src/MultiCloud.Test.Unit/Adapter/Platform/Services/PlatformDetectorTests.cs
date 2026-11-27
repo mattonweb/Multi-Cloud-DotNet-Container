@@ -129,6 +129,80 @@ public sealed class PlatformDetectorTests
     }
 
     /// <summary>
+    /// Unit test to verify that Azure Container Apps is recognized by its app name variable, and that the service,
+    /// revision and replica are read while the region, which Container Apps does not supply, stays absent.
+    /// </summary>
+    [TestMethod]
+    public void Detect_ContainerAppsVariablesSet_DescribesAzureContainerApps()
+    {
+        // Arrange (Given)
+        PlatformDetector detector = CreateDetector(new Dictionary<string, string>
+        {
+            ["CONTAINER_APP_NAME"] = "multi-cloud",
+            ["CONTAINER_APP_REVISION"] = "multi-cloud--abc1234",
+            ["CONTAINER_APP_REPLICA_NAME"] = "multi-cloud--abc1234-5d8f7c9b6-x2kq4",
+            ["DOTNET_RUNNING_IN_CONTAINER"] = "true",
+        });
+
+        // Act (When)
+        PlatformDescription description = detector.Detect();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new PlatformName("Azure Container Apps"),
+            description.Name,
+            "The CONTAINER_APP_NAME variable should identify Azure Container Apps.");
+        Assert.AreEqual(
+            new CloudProvider("azure"),
+            description.CloudProvider,
+            "Container Apps' provider should be OpenTelemetry's azure.");
+        Assert.AreEqual(
+            new CloudPlatform("azure.container_apps"),
+            description.CloudPlatform,
+            "Container Apps' platform should be OpenTelemetry's azure.container_apps.");
+        Assert.AreEqual(
+            new DeployedServiceName("multi-cloud"),
+            description.Service,
+            "The service's name should be read from CONTAINER_APP_NAME.");
+        Assert.AreEqual(
+            new RevisionName("multi-cloud--abc1234"),
+            description.Revision,
+            "The revision's name should be read from CONTAINER_APP_REVISION.");
+        Assert.AreEqual(
+            new InstanceName("multi-cloud--abc1234-5d8f7c9b6-x2kq4"),
+            description.Instance,
+            "The instance should be the replica's name, from CONTAINER_APP_REPLICA_NAME.");
+        Assert.IsNull(
+            description.Region,
+            "Container Apps supplies no region in the table, so it should be absent.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that Container Apps is chosen over the Kubernetes row, which a replica may also match
+    /// because Container Apps runs on Kubernetes.
+    /// </summary>
+    [TestMethod]
+    public void Detect_ContainerAppsAndKubernetesVariablesSet_ChoosesAzureContainerApps()
+    {
+        // Arrange (Given)
+        PlatformDetector detector = CreateDetector(new Dictionary<string, string>
+        {
+            ["CONTAINER_APP_NAME"] = "multi-cloud",
+            ["KUBERNETES_SERVICE_HOST"] = "10.0.0.1",
+            ["DOTNET_RUNNING_IN_CONTAINER"] = "true",
+        });
+
+        // Act (When)
+        PlatformDescription description = detector.Detect();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new PlatformName("Azure Container Apps"),
+            description.Name,
+            "Container Apps should be checked before the Kubernetes row.");
+    }
+
+    /// <summary>
     /// Unit test to verify that Kubernetes is recognized and named, that the pod's name is the instance, and that no
     /// cloud is claimed, since the cluster could be anyone's.
     /// </summary>
@@ -233,6 +307,7 @@ public sealed class PlatformDetectorTests
         {
             ["K_SERVICE"] = "multi-cloud",
             ["ECS_CONTAINER_METADATA_URI_V4"] = "http://169.254.170.2/v4/example",
+            ["CONTAINER_APP_NAME"] = "multi-cloud",
             ["KUBERNETES_SERVICE_HOST"] = "10.0.0.1",
             ["DOTNET_RUNNING_IN_CONTAINER"] = "true",
         });

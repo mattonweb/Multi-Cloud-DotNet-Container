@@ -29,6 +29,7 @@
   version table. Write every document at an 8th-grade reading level, in precise words, with each paragraph on one
   line (no line breaks inside a paragraph). Do not add those sections back. `docs/INSTALL-aws-ecs.md` has not been
   rewritten this way yet.
+- **2026-11-27 (attended session with Matt): Azure is next, on three platforms** (`docs/SDD.md` section 19, decision D13): Container Apps (phase 5), then App Service (phase 6), then Azure Kubernetes Service (phase 7). Phase 5 is designed and its row is in the platform table and the code; nothing is deployed, and its install file and `deploy/azure-container-apps/` are not written yet. AWS (phase 4) stays in progress. The design now names the Kubernetes, container and local process rows of the platform table instead of numbering them, because the new row moved them down.
 
 Orientation for Claude Code sessions in this repository. It is **public** and exists for one purpose: one small
 ASP.NET Core MVC application, built into one container image, deployed unchanged to several clouds, with a
