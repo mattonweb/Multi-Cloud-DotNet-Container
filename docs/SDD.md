@@ -33,7 +33,7 @@ defect in the design, and is raised before it is made.
 | 3 | Google Kubernetes Engine, with `docs/INSTALL-gcp-gke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (sections 14, 17) |
 | 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
 | 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 19) |
-| 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | In progress: designed in section 20, and deployed by hand and confirmed on 2026-11-27 (section 14); its workflow is to come |
+| 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 20) |
 | 7 | Azure Kubernetes Service, with its own install file | Planned, after phase 6; not designed yet |
 
 Each later phase adds an install file and whatever platform settings it needs. Each install file is written as
@@ -548,6 +548,14 @@ turns out different is corrected here in the same change that discovers it.
 - **Finding: App Service calls the application itself.** As a container started, the request log showed `GET /robots933456.txt`, answered 404, and `GET /` several times, none of them from a caller. They are in the request log because it leaves out only the two health routes.
 - **A new image takes over without a restart.** `az webapp config container set` named the new digest, and within a few minutes a new session answered; until then the old container kept answering.
 
+**Confirmed by Deploy to Azure App Service, 2026-11-27** (sections 16, 20):
+
+- **It signs in as Deploy to Azure Container Apps does**, with the same managed identity, credential and secrets, and the Contributor role on the resource group reaches the web app, though its plan is in another region.
+- **It deploys the published bytes.** With the tag left blank it chose `2026.1127.7`, found that tag already in Azure Container Registry, and checked its digest against the one on `ghcr.io`: the same, `sha256:90565c38…`.
+- **It leaves an app alone that already runs the image.** The web app's image setting matched the digest, so the workflow changed nothing, and the root route answered "Azure App Service" over `https`.
+- **The registry's name, the app's name and the app's address showed masked** throughout the log.
+- **Not exercised by that run:** importing a tag the registry does not hold, giving the app a new image, and waiting for a container with a new session. The next newly published tag exercises all three.
+
 **Still to confirm:**
 
 - That Podman builds and runs the image with no change to the `Dockerfile`, the `.dockerignore` or the code
@@ -575,6 +583,7 @@ turns out different is corrected here in the same change that discovers it.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
 - How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
 - That Deploy to Azure Container Apps imports a tag the registry does not yet hold, and waits while a new revision takes over. Its only passing run found the tag already copied and the app already running it.
+- That Deploy to Azure App Service gives the app a new image and waits for a container with a new session. Its only run found the app already running the image.
 - That a container App Service replaces writes its `Stopping` heartbeat. Microsoft documents a stop limit of 5 seconds by default, shorter than the application's 8-second shutdown; the app's settings raise it to 30. Two containers were replaced on 2026-11-27 and neither one's last log lines were read.
 - Whether App Service unloads the app on the Free tier when no requests arrive, and what the heartbeat shows when it does. The Free tier has no Always On.
 - That the health check's requests stay out of the application's request log. Microsoft says they are sent once a minute; the log read on 2026-11-27 covered about a minute and showed none, which is too short to say.
@@ -617,7 +626,7 @@ deploy workflow once its manual steps have been run and pass.
 | Deploy to Google Kubernetes Engine | `.github/workflows/deploy-gcp-gke.yml` | The same first three steps, with the same service account; then applies `deploy/gke/` with the image's digest, waits for the rollout, checks every new pod runs that digest, and checks through the load balancer that a new pod answers `up`, reports "Kubernetes", and reports the caller's address rather than the load balancer's. The cluster must already exist |
 | Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
 | Deploy to Azure Container Apps | `.github/workflows/deploy-azure-container-apps.yml` | Takes a published tag, or the newest; signs in to Azure as a managed identity that trusts GitHub's token (section 19); has Azure Container Registry import the image and checks the digest is unchanged; gives that digest to the existing app as a new revision; waits until that revision answers, names Azure, and reports `https`. The app must already exist |
-| Deploy to Azure App Service | `.github/workflows/deploy-azure-app-service.yml`, written 2026-11-27 and not run yet | The same shape, signing in as the same managed identity: import the image into Azure Container Registry and check the digest; give that digest to the existing web app, unless it already runs it; wait for a container with a new session to answer, name App Service, and report `https`. App Service has no revision to name, so the session tells a new container from the old. The web app must already exist |
+| Deploy to Azure App Service | `.github/workflows/deploy-azure-app-service.yml` | The same shape, signing in as the same managed identity: import the image into Azure Container Registry and check the digest; give that digest to the existing web app, unless it already runs it; wait for a container with a new session to answer, name App Service, and report `https`. App Service has no revision to name, so the session tells a new container from the old. The web app must already exist |
 
 - **The image is built once.** Every cloud runs the same digest: the publish run's digest is the digest each deploy
   copies, checks and deploys. That is the design's one rule, shown rather than assumed.

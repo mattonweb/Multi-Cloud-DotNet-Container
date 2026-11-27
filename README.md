@@ -1,6 +1,6 @@
 # Multi-Cloud DotNet Container
 
-A single .NET MVC application, packaged as one container image that deploys unchanged to Google Cloud Run, Google Kubernetes Engine (GKE) and Azure Container Apps. Amazon ECS on Fargate is in progress. Each platform has a step-by-step install guide.
+A single .NET MVC application, packaged as one container image that deploys unchanged to Google Cloud Run, Google Kubernetes Engine (GKE), Azure Container Apps and Azure App Service. Amazon ECS on Fargate is in progress. Each platform has a step-by-step install guide.
 
 This is a lightweight deployment verification application, designed to validate cloud infrastructure and container configuration before deploying a production workload. It provides a set of endpoints and logging behaviors that let you verify connectivity, health checks, HTTP traffic, and error handling without introducing the complexity of a real application.
 
@@ -72,9 +72,9 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ---
 ## Project status
 
-**Four of the seven deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), and on Azure Container Apps. All three cloud deployments work by hand and through GitHub Actions.
+**Five of the seven deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on Azure Container Apps, and on Azure App Service. All four cloud deployments work by hand and through GitHub Actions.
 
-AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed. Azure App Service and Azure Kubernetes Service are planned next.
+AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed. Azure Kubernetes Service is planned next.
 
 |Phase|Platform|Status|
 |---|---|---|
@@ -83,7 +83,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 |3|Google Kubernetes Engine|Complete|
 |4|AWS ECS on Fargate|In progress|
 |5|Azure Container Apps|Complete|
-|6|Azure App Service|In progress|
+|6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Planned|
 
 ## Repository contents
@@ -119,5 +119,6 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.
     - **Deploy to Google Kubernetes Engine** — Deploys the published image to GKE.
     - **Deploy to Azure Container Apps** — Deploys the published image to Azure Container Apps.
+    - **Deploy to Azure App Service** — Deploys the published image to Azure App Service.
 
-All four workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.
+All five workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.
