@@ -33,7 +33,7 @@ defect in the design, and is raised before it is made.
 | 3 | Google Kubernetes Engine, with `docs/INSTALL-gcp-gke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (sections 14, 17) |
 | 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
 | 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 19) |
-| 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | In progress: designed in section 20 on 2026-11-27; not deployed yet |
+| 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | In progress: designed in section 20, and deployed by hand and confirmed on 2026-11-27 (section 14); its workflow is to come |
 | 7 | Azure Kubernetes Service, with its own install file | Planned, after phase 6; not designed yet |
 
 Each later phase adds an install file and whatever platform settings it needs. Each install file is written as
@@ -534,6 +534,20 @@ turns out different is corrected here in the same change that discovers it.
 - **The registry's name and the app's address showed masked** throughout the log.
 - **Not exercised by that run:** importing a tag the registry does not hold, and waiting while a new revision takes over. The next newly published tag exercises both.
 
+**Confirmed on Azure App Service, deployed by hand, 2026-11-27** (section 20), first with image `2026.1127.6` and then with `2026.1127.7`, the first published with the App Service row:
+
+- **Finding: a free trial may have no quota for a plan.** `az appservice plan create` was refused with "Operation cannot be completed without additional quota", the limit shown as 0, for B1 and for F1 in `centralus`, and for F1 in `northcentralus`, `eastus2`, `eastus`, `southcentralus` and `westus2`. F1 in `westus3` was created. A refused attempt creates nothing.
+- **The Free tier runs a custom container**, pulled across regions from the registry as the `multi-cloud-pull` identity.
+- **`az webapp create` takes the image, the pull identity and the HTTPS setting in one command**, and App Service runs an image named by its digest.
+- **Row 4 of the platform table.** With `2026.1127.7` the root route reported "Azure App Service", `azure`, `azure.app_service`, the app's name as the service, the region as the short name `westus3`, and a 64-character instance, with no revision. A custom container receives all three variables. With `2026.1127.6` it reported "Container, platform not identified", so App Service does not set Kubernetes's variable.
+- **Forwarded headers are trusted behind App Service's front end with the default limit of 1.** The root route reported the scheme as `https` and Cloud Shell's own public address as the caller's.
+- **The port setting works, and `PORT` is not set.** With `WEBSITES_PORT` at 8080, the application logged that it was listening on port 8080.
+- **App settings arrive as environment variables.** The heartbeat wrote `Started` 0 and then `Running` 1 about sixty seconds later, as `Heartbeat__WaitInSeconds` set it.
+- **The health check path is set from the command line**, with `az webapp config set --generic-configurations`; the command reported `/healthz/ready` back.
+- **The console lines arrive whole**, behind App Service's own timestamp. `az webapp log tail` showed them with no step to switch logging on.
+- **Finding: App Service calls the application itself.** As a container started, the request log showed `GET /robots933456.txt`, answered 404, and `GET /` several times, none of them from a caller. They are in the request log because it leaves out only the two health routes.
+- **A new image takes over without a restart.** `az webapp config container set` named the new digest, and within a few minutes a new session answered; until then the old container kept answering.
+
 **Still to confirm:**
 
 - That Podman builds and runs the image with no change to the `Dockerfile`, the `.dockerignore` or the code
@@ -561,12 +575,9 @@ turns out different is corrected here in the same change that discovers it.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
 - How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
 - That Deploy to Azure Container Apps imports a tag the registry does not yet hold, and waits while a new revision takes over. Its only passing run found the tag already copied and the app already running it.
-- Row 4 of the platform table, in phase 6. Microsoft documents `WEBSITE_SITE_NAME`, `REGION_NAME` and `WEBSITE_INSTANCE_ID` as set for an App Service app; whether a custom container receives all three has not been seen. `REGION_NAME` may hold the region's display name, such as "Central US", where the other clouds give a short name.
-- That App Service runs an image named by its digest, and that `az webapp create` takes the image, the pull identity and the HTTPS setting in one command. Microsoft's tutorial creates the app with an older option and attaches the identity in separate steps.
-- How many entries App Service's front end adds to `X-Forwarded-For`, and in what form. Microsoft's page says only that HTTPS ends at the front end. The default limit of 1 applies until the first deploy shows otherwise (decision D11).
-- That a container App Service replaces writes its `Stopping` heartbeat. Microsoft documents a stop limit of 5 seconds by default, shorter than the application's 8-second shutdown; the app's settings raise it to 30.
-- That Always On and the health check path are set from the command line as the install file sets them. Microsoft's health check page shows the portal only.
-- What the health check's requests look like to the application. Microsoft says they are sent once a minute and do not appear in the web server's logs; they are expected to stay out of the application's request log too, since they call `/healthz/ready`.
+- That a container App Service replaces writes its `Stopping` heartbeat. Microsoft documents a stop limit of 5 seconds by default, shorter than the application's 8-second shutdown; the app's settings raise it to 30. Two containers were replaced on 2026-11-27 and neither one's last log lines were read.
+- Whether App Service unloads the app on the Free tier when no requests arrive, and what the heartbeat shows when it does. The Free tier has no Always On.
+- That the health check's requests stay out of the application's request log. Microsoft says they are sent once a minute; the log read on 2026-11-27 covered about a minute and showed none, which is too short to say.
 
 ## 15. Decisions
 
@@ -591,7 +602,7 @@ that finds it.
 | D11 | How many entries of `X-Forwarded-For` to trust is the setting `ForwardedHeaders:ForwardLimit`, default 1, read by `Program.cs` like every other setting; GKE's deployment sets 2. A setting, not detection: the entries left of the platform's own are whatever the caller sent, so counting them cannot tell a proxy from a forgery. Decided after the first GKE deploy | Sections 4.4, 9, 17 |
 | D12 | Phase 4 runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deploy/aws-ecs/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written | Sections 2, 18 |
 | D13 | Azure comes next, on three platforms in this order: Container Apps (phase 5), App Service (phase 6) and Azure Kubernetes Service (phase 7). All three run the image copied from `ghcr.io` into one Azure Container Registry, as the other clouds copy it into theirs. Still the recommendation, not yet confirmed by Matt: the `centralus` region, and one Container Apps replica held so the heartbeat never stops | Sections 2, 19 |
-| D14 | Phase 6 runs on App Service on Linux, on a Basic (B1) plan, in the resource group, region and registry phase 5 made, pulling as the same identity. Its settings are options on commands, as on Cloud Run, with no file in `deploy/`. Always On is switched on so the heartbeat never stops, and the stop limit is raised from 5 seconds to 30. Recommended on 2026-11-27 and not yet confirmed by Matt | Sections 2, 20 |
+| D14 | Phase 6 runs on App Service on Linux, in the resource group and registry phase 5 made, pulling as the same identity. Its settings are options on commands, as on Cloud Run, with no file in `deploy/`, and the stop limit is raised from 5 seconds to 30. Decided by Matt on 2026-11-27, taking the recommendations. Changed by Matt the same day, when the free trial refused the Basic (B1) plan in `centralus` for lack of quota: the plan is on the Free tier, F1, in `westus3`, the first region that allowed one. The Free tier has no Always On, so that setting is dropped | Sections 2, 20 |
 
 ## 16. Workflows
 
@@ -606,7 +617,7 @@ deploy workflow once its manual steps have been run and pass.
 | Deploy to Google Kubernetes Engine | `.github/workflows/deploy-gcp-gke.yml` | The same first three steps, with the same service account; then applies `deploy/gke/` with the image's digest, waits for the rollout, checks every new pod runs that digest, and checks through the load balancer that a new pod answers `up`, reports "Kubernetes", and reports the caller's address rather than the load balancer's. The cluster must already exist |
 | Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
 | Deploy to Azure Container Apps | `.github/workflows/deploy-azure-container-apps.yml` | Takes a published tag, or the newest; signs in to Azure as a managed identity that trusts GitHub's token (section 19); has Azure Container Registry import the image and checks the digest is unchanged; gives that digest to the existing app as a new revision; waits until that revision answers, names Azure, and reports `https`. The app must already exist |
-| Deploy to Azure App Service | to come, once phase 6's manual steps pass | The same shape, signing in as the same managed identity: check the digest in Azure Container Registry; give that digest to the existing web app; check the new container answers |
+| Deploy to Azure App Service | `.github/workflows/deploy-azure-app-service.yml`, written 2026-11-27 and not run yet | The same shape, signing in as the same managed identity: import the image into Azure Container Registry and check the digest; give that digest to the existing web app, unless it already runs it; wait for a container with a new session to answer, name App Service, and report `https`. App Service has no revision to name, so the session tells a new container from the old. The web app must already exist |
 
 - **The image is built once.** Every cloud runs the same digest: the publish run's digest is the digest each deploy
   copies, checks and deploys. That is the design's one rule, shown rather than assumed.
@@ -716,18 +727,18 @@ The same image on Azure Container Apps, deployed by hand first from `docs/INSTAL
 
 ## 20. Phase 6: Azure App Service
 
-The same image on Azure App Service, run as a custom container, deployed by hand first from `docs/INSTALL-azure-app-service.md`, then by a deploy workflow once those steps pass (section 16). It reuses what phase 5 made: the `multi-cloud` resource group, the `centralus` region, the registry and the image in it, and the identity that pulls. Recommended on 2026-11-27 (decision D14). What this section takes from Microsoft's documentation, and has not yet seen, is listed in section 14.
+The same image on Azure App Service, run as a custom container, deployed by hand first from `docs/INSTALL-azure-app-service.md`, then by a deploy workflow once those steps pass (section 16). It reuses what phase 5 made: the `multi-cloud` resource group, the registry and the image in it, and the identity that pulls. Decided by Matt on 2026-11-27, taking the recommendations, and changed the same day where the free trial's quota forced it (decision D14). Section 14 lists what the first deploy confirmed and what is still open.
 
 - **App Service is Azure's long-standing web hosting**, here running an image instead of code. Unlike the other platforms, an app does not get servers of its own: it runs on an App Service plan, a fixed set of servers that is billed whether or not the app is busy.
-- **A Linux plan on the Basic tier, B1**, the smallest tier Microsoft's own tutorial uses for a custom container, and one that offers Always On. Whether the Free tier runs a custom container is not documented, and it has no Always On.
+- **A Linux plan on the Free tier, F1, in `westus3`.** The design first chose the Basic tier, B1, in `centralus`: the smallest tier Microsoft's own tutorial uses, and one that offers Always On. The free trial allowed no B1 and no F1 server there, and no F1 server in five more regions; `westus3` was the first region tried that allowed one. The Free tier runs a custom container, which Microsoft's pages do not say. The plan is in a different region from the registry, so the image is pulled across regions.
 - **The app's name is the owner's own.** It becomes the public address, `<name>.azurewebsites.net`, so it is unique across all of Azure and the install file shows a placeholder for it.
 - **The app pulls its image as phase 5's identity**, `multi-cloud-pull`, which already holds the pull role on the registry. No password is stored, and the registry's admin user stays off.
 - **Settings are options on commands, with no file in `deploy/`**, as on Cloud Run. App Service's own form for a whole app's settings is a deployment template, which is infrastructure as code and comes later if at all (section 2).
 - **The port is a setting.** App Service assumes a container listens on port 80, so `WEBSITES_PORT` is 8080. It is App Service's own setting, read by the platform and not by the application; `PORT` is expected to stay unset.
 - **HTTPS ends at App Service's front end**, on a name and a certificate Azure provides. HTTPS Only is on, so plain HTTP is redirected, as on Container Apps. How many entries the front end adds to `X-Forwarded-For` is not documented: the default `ForwardedHeaders:ForwardLimit` of 1 applies until the first deploy shows otherwise (decision D11).
-- **Always On is on**, so App Service does not unload the container when no requests arrive, and the heartbeat never stops.
+- **Always On is not set.** The Free tier does not offer it. App Service may unload an app that gets no requests, as Cloud Run stops an idle instance, and the heartbeat then stops until the next request; whether and when it does here has not been watched.
 - **The health check is `/healthz/ready`**, called once a minute. App Service has one check, not three probes, and with one instance it does not take the instance out of service: after an hour of failures it replaces it.
 - **The stop limit is 30 seconds.** App Service waits 5 seconds by default after the stop signal, shorter than the host's 8-second shutdown; the setting `WEBSITES_CONTAINER_STOP_TIME_LIMIT` raises it, as GKE's grace period and ECS's stop timeout are raised.
 - **`Heartbeat__WaitInSeconds` is 60**, an app setting, which App Service hands to the container as an environment variable.
-- **Logs go to the app's own log files**, switched on with one command and read with `az webapp log tail`. Sending them to the Log Analytics workspace is a later step.
-- **Row 4 of the platform table** applies: "Azure App Service", `azure`, `azure.app_service`, the app's name as the service, the region, and the instance, with no revision. No image published so far holds this row, so the first deploy reports "Container, platform not identified", and a new run of Publish image is needed before the application names App Service.
+- **Logs go to the app's own log files**, read with `az webapp log tail`. Sending them to the Log Analytics workspace is a later step.
+- **Row 4 of the platform table** applies: "Azure App Service", `azure`, `azure.app_service`, the app's name as the service, the region, and the instance, with no revision. An image published before the row was added reports "Container, platform not identified"; image `2026.1127.7` is the first that names App Service.

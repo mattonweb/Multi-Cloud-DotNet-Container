@@ -2,8 +2,6 @@
 
 Deploys the published container image, unchanged, to Azure App Service, which runs it as a custom container. The app uses the resource group, the registry and the pull identity that the Container Apps guide creates ([SDD.md](SDD.md), section 20).
 
-**These steps have not been run yet.** They were written on 2026-11-27 from Microsoft's documentation. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
-
 ## Before you begin
 
 These instructions use two placeholders:
@@ -33,7 +31,7 @@ APP=<your-app-name>
 
 Cloud Shell disconnects after a while without use. Nothing in Azure is lost when it does, but every shell variable is. After you reconnect, set both again, and run again any earlier step that set a variable a later step uses, such as `IMAGE`.
 
-**Cost.** An App Service plan costs money for every hour it exists, whether or not the app is busy. A free trial's credit covers it; check Azure's pricing pages for current prices. Everything these steps create goes into the `multi-cloud` resource group, and deleting that group deletes all of it.
+**Cost.** These steps use App Service's Free tier, which costs nothing and has daily limits; check Azure's pricing pages for what they are. A paid plan costs money for every hour it exists, whether or not the app is busy. Everything these steps create goes into the `multi-cloud` resource group, and deleting that group deletes all of it.
 
 ## One-time setup
 
@@ -43,11 +41,13 @@ Cloud Shell disconnects after a while without use. Nothing in Azure is lost when
    az provider register --namespace Microsoft.Web --wait
    ```
 
-2. **Create the App Service plan.** A plan is the set of servers the app runs on. B1 is the smallest size on the Basic tier.
+2. **Create the App Service plan.** A plan is the set of servers the app runs on. F1 is the Free tier. The plan does not have to be in the same region as your registry.
 
    ```bash
-   az appservice plan create --name multi-cloud --resource-group multi-cloud --is-linux --sku B1 --location centralus
+   az appservice plan create --name multi-cloud --resource-group multi-cloud --is-linux --sku F1 --location westus3
    ```
+
+   If this answers "Operation cannot be completed without additional quota", your subscription allows no server of that tier in that region, and nothing was created. Run it again with another region after `--location`, such as `eastus2` or `westus2`, until one works. A free trial allows the Free tier in some regions and not in others.
 
 ## Build
 
@@ -85,19 +85,13 @@ Nothing is built here. App Service runs an image that is already in your registr
    az webapp config appsettings set --name $APP --resource-group multi-cloud --settings WEBSITES_PORT=8080 WEBSITES_CONTAINER_STOP_TIME_LIMIT=30 Heartbeat__WaitInSeconds=60 --query '[].name' --output tsv
    ```
 
-4. **Keep the app running, and tell App Service where to check its health.** Always On stops App Service from unloading the app when no requests arrive.
+4. **Tell App Service where to check the app's health.** Expect `/healthz/ready`.
 
    ```bash
-   az webapp config set --name $APP --resource-group multi-cloud --always-on true --generic-configurations '{"healthCheckPath": "/healthz/ready"}' --query '{alwaysOn:alwaysOn, healthCheckPath:healthCheckPath}' --output table
+   az webapp config set --name $APP --resource-group multi-cloud --generic-configurations '{"healthCheckPath": "/healthz/ready"}' --query '{healthCheckPath:healthCheckPath}' --output table
    ```
 
-5. **Switch on the container's logs.** It prints nothing when it works.
-
-   ```bash
-   az webapp log config --name $APP --resource-group multi-cloud --docker-container-logging filesystem --output none
-   ```
-
-6. **Wait for the app to answer.** Each of the last three steps restarts the app, and the first start pulls the image, so this can take a few minutes. It repeats until the address answers `up`:
+5. **Wait for the app to answer.** Each of the last two steps restarts the app, and the first start pulls the image, so this can take a few minutes. It repeats until the address answers `up`:
 
    ```bash
    URL=https://$(az webapp show --name $APP --resource-group multi-cloud --query defaultHostName --output tsv) && until [ "$(curl -s $URL/healthz/ping)" = "up" ]; do echo "waiting for the app..."; sleep 10; done; echo "ready at $URL"
@@ -105,26 +99,44 @@ Nothing is built here. App Service runs an image that is already in your registr
 
 To watch the logs as they are written, run `az webapp log tail --name $APP --resource-group multi-cloud`, and press Ctrl+C to stop.
 
-To deploy another image later, run the Build steps with its tag, then give the app the new image. App Service starts the new container before it stops the old one.
+To deploy another image later, copy it into your registry with the Container Apps guide's Build steps, run this guide's Build steps with its tag, then give the app the new image. App Service keeps the old container answering until the new one has started, which takes a few minutes; no restart is needed.
 
 ```bash
-az webapp config container set --name $APP --resource-group multi-cloud --container-image-name $IMAGE
+az webapp config container set --name $APP --resource-group multi-cloud --container-image-name $IMAGE --query "[?name=='DOCKER_CUSTOM_IMAGE_NAME'].value" --output tsv
 ```
+
+## Publish and deploy with GitHub Actions
+
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+2. **Deploy to Azure App Service** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing web app. It then waits until a new container answers.
+
+The web app must already exist, as created in the manual steps above. The deploy workflow changes only the app's image; it does not create or reconfigure the app.
+
+> **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
+>
+> - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
+> - [deploy-azure-app-service.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-azure-app-service.yml)
+>
+> All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
+>
+> The deploy workflow signs in to Azure the same way the Container Apps workflow does. It needs the same managed identity, `github-deployer`, and the same four repository secrets, plus one more: `AZURE_APP_SERVICE_NAME`, the web app's name. This guide does not cover that setup.
 
 ---
 
 ## What is different here
 
-Nothing below has been seen in a running app yet. It is what Microsoft's documentation says to expect.
-
 - **The platform** is row 4 of the table in [SDD.md](SDD.md) section 5: App Service sets `WEBSITE_SITE_NAME`, `REGION_NAME` and `WEBSITE_INSTANCE_ID`, so the application reports "Azure App Service", `azure`, `azure.app_service`, the app, the region and the instance, and no revision. An image published before this row was added, such as `2026.1127.6`, does not know it and reports "Container, platform not identified".
-- **The app runs on a plan you pay for by the hour.** The other platforms bill for what the app uses; App Service bills for the plan's servers, busy or not.
+- **The app runs on a plan, not on its own.** The other platforms bill for what the app uses; App Service bills for the plan's servers, busy or not. The Free tier's plan costs nothing.
 - **The port is a platform setting.** App Service expects port 80 unless `WEBSITES_PORT` says otherwise. Nothing sets `PORT`.
 - **HTTPS ends at App Service's front end**, on a name and a certificate Azure provides. HTTPS Only redirects plain HTTP.
+- **One forwarded entry.** The front end supplies the caller's address, so the default `ForwardedHeaders__ForwardLimit` of 1 applies and nothing sets it.
 - **There is one health check, not three probes.** App Service calls `/healthz/ready` once a minute. With one instance it does not take the app out of service when the check fails; after an hour of failures it replaces the instance.
+- **App Service calls the application itself.** When a container starts, the request log shows `GET /robots933456.txt`, answered 404, and `GET /`, which no caller sent.
 - **A stopping container gets 30 seconds**, set by `WEBSITES_CONTAINER_STOP_TIME_LIMIT`. App Service's own default is 5, shorter than the application's 8-second shutdown.
-- **Always On keeps the heartbeat going.** Without it, App Service unloads an app that gets no requests.
+- **The Free tier has no Always On.** App Service may unload an app that gets no requests, and the heartbeat stops until the next request starts it again. A paid tier can switch Always On on.
 - **The settings are options on commands.** There is no file in `deploy/` for App Service, as there is none for Cloud Run.
-- **The logs** are kept in the app's own log files and read with `az webapp log tail`.
+- **The logs** are kept in the app's own log files and read with `az webapp log tail`. Each line is the JSON the application wrote, behind App Service's own timestamp.
 - **The app pulls its image as a managed identity.** The registry's admin password stays off.
 - **The service is public**: anyone with its address can call every route.

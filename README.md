@@ -100,7 +100,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 - [Google Kubernetes Engine](docs/INSTALL-gcp-gke.md)
 - [AWS ECS on Fargate](docs/INSTALL-aws-ecs.md) (deployment not yet tested)
 - [Azure Container Apps](docs/INSTALL-azure-container-apps.md)
-- [Azure App Service](docs/INSTALL-azure-app-service.md) (written, not yet tested)
+- [Azure App Service](docs/INSTALL-azure-app-service.md)
 
 ### Source, design, and license
 
