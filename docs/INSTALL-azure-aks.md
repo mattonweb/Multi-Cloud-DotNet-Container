@@ -1,0 +1,131 @@
+# Install: Azure Kubernetes Service
+
+Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deploy/aks/`, and a gateway that gives the app a public address ([SDD.md](SDD.md), section 21).
+
+**These steps have not been run yet.** They were written on 2026-11-27 from Microsoft's documentation. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
+
+## Before you begin
+
+These instructions use one placeholder:
+
+- `<your-registry-name>` — The name of the Azure Container Registry you created in the Container Apps guide.
+
+Replace it with your own value when following the instructions. Do not commit your registry's name, your subscription's ID or your app's address to this repository.
+
+## Prerequisites
+
+- **The Container Apps guide, done first.** Follow [INSTALL-azure-container-apps.md](INSTALL-azure-container-apps.md) through its Build section. That creates the `multi-cloud` resource group and your registry, with one image in it. This guide deploys an image from that registry and does not copy one.
+- **An Azure subscription that allows 4 virtual CPU cores in one region.** A free trial allows exactly 4, and this cluster uses all of them in the region it is in.
+- **Azure Cloud Shell.** Open it using the terminal icon in the Azure portal's top bar, and choose **Bash**. It includes the Azure CLI (`az`), `kubectl` and Git.
+
+**All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deploy/aks/`. The first time, clone it:
+
+```bash
+git clone https://github.com/mattonweb/Multi-Cloud-DotNet-Container.git
+```
+
+```bash
+cd Multi-Cloud-DotNet-Container
+```
+
+After that, open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
+
+Shell variables are scoped to the current Cloud Shell session. Set this one at the start of every session, because most steps use it:
+
+```bash
+REGISTRY=<your-registry-name>
+```
+
+Cloud Shell disconnects after a while without use. Nothing in Azure is lost when it does, but every shell variable is, and so is `kubectl`'s link to the cluster. After you reconnect, open the repository directory, set `REGISTRY` again, and run One-time setup step 3 again.
+
+**Cost.** The cluster's node is a virtual machine that runs, and costs money, for every hour the cluster exists, whether or not the app is busy. A free trial's credit covers it for a while; check Azure's pricing pages for current prices, and delete the cluster when you are done with it, with `az aks delete --name multi-cloud --resource-group multi-cloud`. Everything these steps create is in the `multi-cloud` resource group or in a second group AKS makes for the cluster's own machines, and deleting the cluster deletes that second group.
+
+## One-time setup
+
+1. **Turn on AKS.** This waits until the service is ready, which can take a minute or two.
+
+   ```bash
+   az provider register --namespace Microsoft.ContainerService --wait
+   ```
+
+2. **Create the cluster.** It has one node with 4 cores, the smallest AKS allows for a cluster's first node, on the free tier of the control plane. `--attach-acr` lets the cluster pull from your registry. The last two options add the gateway the app's public address comes from. It takes five to ten minutes.
+
+   ```bash
+   az aks create --name multi-cloud --resource-group multi-cloud --location centralus --tier free --node-count 1 --node-vm-size Standard_D4s_v5 --attach-acr $REGISTRY --enable-gateway-api --enable-app-routing-istio --generate-ssh-keys --query provisioningState --output tsv
+   ```
+
+   Expect `Succeeded`. If it answers that it cannot be completed without more quota, your subscription allows fewer than 4 cores of that size in that region, and nothing was created; try another region after `--location`.
+
+3. **Point `kubectl` at the cluster.**
+
+   ```bash
+   az aks get-credentials --name multi-cloud --resource-group multi-cloud
+   ```
+
+## Build
+
+Nothing is built here. AKS runs an image that is already in your registry. Name that image by its tag. The tag below is an example, so replace it with a tag your registry holds:
+
+1. **Name the tag.**
+
+   ```bash
+   TAG=2026.1127.7
+   ```
+
+2. **Name the image by its digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag.
+
+   ```bash
+   DIGEST=$(az acr repository show --name $REGISTRY --image multi-cloud-dotnet-container:$TAG --query digest --output tsv) && export IMAGE=$REGISTRY.azurecr.io/multi-cloud-dotnet-container@$DIGEST && echo $IMAGE
+   ```
+
+## Run
+
+1. **Create the namespace.** A namespace is a folder inside the cluster for everything that belongs to this app.
+
+   ```bash
+   kubectl apply -f deploy/aks/namespace.yaml
+   ```
+
+2. **Create the app.** `envsubst` fills in `${IMAGE}`; the image's address holds your registry's name, so it is never written into the file.
+
+   ```bash
+   envsubst '$IMAGE' < deploy/aks/deployment.yaml | kubectl apply -f -
+   ```
+
+3. **Create the service and the gateway.**
+
+   ```bash
+   kubectl apply -f deploy/aks/service.yaml -f deploy/aks/gateway.yaml
+   ```
+
+4. **Wait for the pod.** Expect `successfully rolled out`.
+
+   ```bash
+   kubectl rollout status deployment/multi-cloud -n multi-cloud --timeout=10m
+   ```
+
+5. **Wait for the gateway.** Azure creates a load balancer with a public address for it, which takes a few minutes. This repeats until that address answers `up`:
+
+   ```bash
+   until IP=$(kubectl get gateway multi-cloud -n multi-cloud -o jsonpath='{.status.addresses[0].value}') && [ -n "$IP" ] && [ "$(curl -s http://$IP/healthz/ping)" = "up" ]; do echo "waiting for the gateway..."; sleep 15; done; echo "ready at http://$IP"
+   ```
+
+The service answers on plain HTTP at that address. To deploy another image later, run the Build steps with its tag and repeat Run step 2; Kubernetes replaces the pod, and the old one writes its `Stopping` heartbeat.
+
+To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud --tail 20`.
+
+---
+
+## What is different here
+
+Nothing below has been seen in a running cluster yet. It is what Microsoft's documentation says to expect.
+
+- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Azure's. It is what GKE reports.
+- **The cluster needs a 4-core node.** AKS does not allow a smaller machine, or a burstable one, for a cluster's first node. GKE's Autopilot asks for no node at all.
+- **A Gateway, not an Ingress.** GKE's files use an Ingress. Microsoft supports its Ingress controller only through November 2026 and points to the Gateway API in its place, so `deploy/aks/` has a Gateway and a route.
+- **HTTPS is not set up.** The gateway answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
+- **The forwarded headers are not known yet.** Nothing sets `ForwardedHeaders__ForwardLimit`. The first deploy shows whether the application reports the caller's address or a proxy's, as it did on GKE ([SDD.md](SDD.md), decision D11).
+- **The port** is the image's own 8080; nothing sets `PORT`.
+- **Kubernetes probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`.
+- **A stopped pod gets 30 seconds**, longer than the application's 8-second shutdown, so it writes its `Stopping` heartbeat.
+- **The cluster pulls from the registry as its own identity**, which `--attach-acr` gives the pull role. The registry's admin password stays off.

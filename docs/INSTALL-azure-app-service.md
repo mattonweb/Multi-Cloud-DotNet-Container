@@ -91,7 +91,13 @@ Nothing is built here. App Service runs an image that is already in your registr
    az webapp config set --name $APP --resource-group multi-cloud --generic-configurations '{"healthCheckPath": "/healthz/ready"}' --query '{healthCheckPath:healthCheckPath}' --output table
    ```
 
-5. **Wait for the app to answer.** Each of the last two steps restarts the app, and the first start pulls the image, so this can take a few minutes. It repeats until the address answers `up`:
+5. **Turn off App Service's own cookies.** By default App Service adds two cookies to every response, to keep a browser on the same server. This application keeps nothing between requests, so it does not need them. Expect `false`.
+
+   ```bash
+   az webapp update --name $APP --resource-group multi-cloud --client-affinity-enabled false --query clientAffinityEnabled
+   ```
+
+6. **Wait for the app to answer.** Each of the last three steps restarts the app, and the first start pulls the image, so this can take a few minutes. It repeats until the address answers `up`:
 
    ```bash
    URL=https://$(az webapp show --name $APP --resource-group multi-cloud --query defaultHostName --output tsv) && until [ "$(curl -s $URL/healthz/ping)" = "up" ]; do echo "waiting for the app..."; sleep 10; done; echo "ready at $URL"
@@ -133,7 +139,8 @@ The web app must already exist, as created in the manual steps above. The deploy
 - **HTTPS ends at App Service's front end**, on a name and a certificate Azure provides. HTTPS Only redirects plain HTTP.
 - **One forwarded entry.** The front end supplies the caller's address, so the default `ForwardedHeaders__ForwardLimit` of 1 applies and nothing sets it.
 - **There is one health check, not three probes.** App Service calls `/healthz/ready` once a minute. With one instance it does not take the app out of service when the check fails; after an hour of failures it replaces the instance.
-- **App Service calls the application itself.** When a container starts, the request log shows `GET /robots933456.txt`, answered 404, and `GET /`, which no caller sent.
+- **App Service adds cookies unless told not to.** Its front end sets `ARRAffinity` and `ARRAffinitySameSite` on every response by default. The application sets no cookie of its own, so the steps above switch them off.
+- **The request log holds requests you did not send.** When a container starts, it shows `GET /robots933456.txt`, answered 404, and from time to time it shows `GET /`. They come from App Service or from elsewhere on the internet, not from you.
 - **A stopping container gets 30 seconds**, set by `WEBSITES_CONTAINER_STOP_TIME_LIMIT`. App Service's own default is 5, shorter than the application's 8-second shutdown.
 - **The Free tier has no Always On.** App Service may unload an app that gets no requests, and the heartbeat stops until the next request starts it again. A paid tier can switch Always On on.
 - **The settings are options on commands.** There is no file in `deploy/` for App Service, as there is none for Cloud Run.

@@ -34,7 +34,7 @@ defect in the design, and is raised before it is made.
 | 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
 | 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 19) |
 | 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 20) |
-| 7 | Azure Kubernetes Service, with its own install file | Planned, after phase 6; not designed yet |
+| 7 | Azure Kubernetes Service, with `docs/INSTALL-azure-aks.md` | In progress: designed in section 21 on 2026-11-27; not deployed yet |
 
 Each later phase adds an install file and whatever platform settings it needs. Each install file is written as
 plain command-line steps a person can follow by hand, and ends with a section recording what was different on that
@@ -545,8 +545,11 @@ turns out different is corrected here in the same change that discovers it.
 - **App settings arrive as environment variables.** The heartbeat wrote `Started` 0 and then `Running` 1 about sixty seconds later, as `Heartbeat__WaitInSeconds` set it.
 - **The health check path is set from the command line**, with `az webapp config set --generic-configurations`; the command reported `/healthz/ready` back.
 - **The console lines arrive whole**, behind App Service's own timestamp. `az webapp log tail` showed them with no step to switch logging on.
-- **Finding: App Service calls the application itself.** As a container started, the request log showed `GET /robots933456.txt`, answered 404, and `GET /` several times, none of them from a caller. They are in the request log because it leaves out only the two health routes.
+- **Finding: the request log holds requests nobody here sent.** As a container started, it showed `GET /robots933456.txt`, answered 404, and `GET /`. Later, `GET /` appeared again twice, about two minutes apart, at times when no one was calling the root route. Who sends them was not found out: App Service itself, or anything on the internet that tries a public address. They are in the request log because it leaves out only the two health routes.
+- **The 500's and the 403's log lines reach App Service's log with their severity.** `az webapp log tail` showed the 500's two lines as `ERROR`, one with the exception, and the 403's refusal as `WARNING`. Every line carried `cloud.provider`, `cloud.platform` and `cloud.region`, and the heartbeat ran 7, 8, 9, a minute apart.
 - **A new image takes over without a restart.** `az webapp config container set` named the new digest, and within a few minutes a new session answered; until then the old container kept answering.
+- **App Service's front end passes the application's answers through.** `/healthz/ping` answered `up` over HTTP/1.1 with `X-Session-Id`, `X-Platform` and the application's `Server: Kestrel`; 500, 403 and 404 arrived as `application/problem+json`; every verb answered as in local Docker, `OPTIONS` included; plain HTTP was answered `301`.
+- **Finding: App Service adds two cookies of its own to every response**, `ARRAffinity` and `ARRAffinitySameSite`, whose value is the instance's ID. They tie a browser to one instance. The application sets no cookie and keeps nothing between requests, so they serve no purpose here. `az webapp update --client-affinity-enabled false` turned the setting off, and the install file now does so as a step; that the two cookies are then gone from a response was not looked at.
 
 **Confirmed by Deploy to Azure App Service, 2026-11-27** (sections 16, 20):
 
@@ -583,6 +586,12 @@ turns out different is corrected here in the same change that discovers it.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
 - How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
 - That Deploy to Azure Container Apps imports a tag the registry does not yet hold, and waits while a new revision takes over. Its only passing run found the tag already copied and the app already running it.
+- That AKS accepts a cluster whose first node pool has one node. Microsoft's quickstart creates one; its page on system node pools says such a pool "must contain at least two nodes", which would need 8 cores where a free trial allows 4.
+- That the free trial may use the 4-core size the install file names in `centralus`. Its quota allows 4 cores there in that size's family; whether the size itself is barred has not been checked.
+- That `az aks create` takes the Gateway API options, and that Cloud Shell's Azure CLI is new enough for them. Microsoft's page asks for version 2.86.0 or later and does not say whether the feature is generally available.
+- That `deploy/aks/gateway.yaml` gives the app a public address, and how long that takes.
+- How many entries AKS's gateway adds to `X-Forwarded-For`, and whether the caller's address survives the load balancer in front of it. Nothing sets `ForwardedHeaders:ForwardLimit` until the first deploy shows what the application reports (decision D11).
+- That a pod on AKS pulls from the registry after `--attach-acr`, reports "Kubernetes" as on GKE, and writes its `Stopping` heartbeat when it is replaced.
 - That Deploy to Azure App Service gives the app a new image and waits for a container with a new session. Its only run found the app already running the image.
 - That a container App Service replaces writes its `Stopping` heartbeat. Microsoft documents a stop limit of 5 seconds by default, shorter than the application's 8-second shutdown; the app's settings raise it to 30. Two containers were replaced on 2026-11-27 and neither one's last log lines were read.
 - Whether App Service unloads the app on the Free tier when no requests arrive, and what the heartbeat shows when it does. The Free tier has no Always On.
@@ -592,7 +601,7 @@ turns out different is corrected here in the same change that discovers it.
 
 Decided by Matt: on 2026-11-10, D1 to D5 taking the recommendations from the first review of this design, and D6 and
 D7 after the first container run; on 2026-11-11, D8 after the first Cloud Run deploy, D9 when the first workflows
-were written, D10 for phase 3, D11 after the first GKE deploy, and D12 for phase 4; on 2026-11-27, D13 for Azure and D14 for phase 6. Each one is provisional: the
+were written, D10 for phase 3, D11 after the first GKE deploy, and D12 for phase 4; on 2026-11-27, D13 for Azure and D14 for phase 6; D15, for phase 7, is recommended and not yet decided. Each one is provisional: the
 cloud phases deploy the image for real, and a decision that does not survive that is changed here in the same change
 that finds it.
 
@@ -612,6 +621,7 @@ that finds it.
 | D12 | Phase 4 runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deploy/aws-ecs/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written | Sections 2, 18 |
 | D13 | Azure comes next, on three platforms in this order: Container Apps (phase 5), App Service (phase 6) and Azure Kubernetes Service (phase 7). All three run the image copied from `ghcr.io` into one Azure Container Registry, as the other clouds copy it into theirs. Still the recommendation, not yet confirmed by Matt: the `centralus` region, and one Container Apps replica held so the heartbeat never stops | Sections 2, 19 |
 | D14 | Phase 6 runs on App Service on Linux, in the resource group and registry phase 5 made, pulling as the same identity. Its settings are options on commands, as on Cloud Run, with no file in `deploy/`, and the stop limit is raised from 5 seconds to 30. Decided by Matt on 2026-11-27, taking the recommendations. Changed by Matt the same day, when the free trial refused the Basic (B1) plan in `centralus` for lack of quota: the plan is on the Free tier, F1, in `westus3`, the first region that allowed one. The Free tier has no Always On, so that setting is dropped | Sections 2, 20 |
+| D15 | Phase 7 runs on an AKS cluster with one 4-core node, on the free tier of the control plane, in `centralus`, pulling from phase 5's registry. The way in is a Gateway and a route from the Gateway API, in `deploy/aks/`, not an Ingress as on GKE: Microsoft supports its Ingress controller only through November 2026. AKS Automatic, the match for GKE's Autopilot, is not used. The cluster is deleted once the phase is confirmed, because its node costs money by the hour. Recommended on 2026-11-27 and not yet decided by Matt | Sections 2, 21 |
 
 ## 16. Workflows
 
@@ -627,6 +637,7 @@ deploy workflow once its manual steps have been run and pass.
 | Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
 | Deploy to Azure Container Apps | `.github/workflows/deploy-azure-container-apps.yml` | Takes a published tag, or the newest; signs in to Azure as a managed identity that trusts GitHub's token (section 19); has Azure Container Registry import the image and checks the digest is unchanged; gives that digest to the existing app as a new revision; waits until that revision answers, names Azure, and reports `https`. The app must already exist |
 | Deploy to Azure App Service | `.github/workflows/deploy-azure-app-service.yml` | The same shape, signing in as the same managed identity: import the image into Azure Container Registry and check the digest; give that digest to the existing web app, unless it already runs it; wait for a container with a new session to answer, name App Service, and report `https`. App Service has no revision to name, so the session tells a new container from the old. The web app must already exist |
+| Deploy to Azure Kubernetes Service | to come, once phase 7's manual steps pass, and only if the cluster is kept | The shape of Deploy to Google Kubernetes Engine, signing in as Azure's managed identity: check the digest in Azure Container Registry; apply `deploy/aks/` with that digest; wait for the rollout; check through the gateway |
 
 - **The image is built once.** Every cloud runs the same digest: the publish run's digest is the digest each deploy
   copies, checks and deploys. That is the design's one rule, shown rather than assumed.
@@ -747,7 +758,23 @@ The same image on Azure App Service, run as a custom container, deployed by hand
 - **HTTPS ends at App Service's front end**, on a name and a certificate Azure provides. HTTPS Only is on, so plain HTTP is redirected, as on Container Apps. How many entries the front end adds to `X-Forwarded-For` is not documented: the default `ForwardedHeaders:ForwardLimit` of 1 applies until the first deploy shows otherwise (decision D11).
 - **Always On is not set.** The Free tier does not offer it. App Service may unload an app that gets no requests, as Cloud Run stops an idle instance, and the heartbeat then stops until the next request; whether and when it does here has not been watched.
 - **The health check is `/healthz/ready`**, called once a minute. App Service has one check, not three probes, and with one instance it does not take the instance out of service: after an hour of failures it replaces it.
+- **App Service's own cookies are off.** By default its front end adds two cookies to every response to keep a browser on one instance. The application keeps nothing between requests and sets no cookie (section 4.4), so client affinity is switched off.
 - **The stop limit is 30 seconds.** App Service waits 5 seconds by default after the stop signal, shorter than the host's 8-second shutdown; the setting `WEBSITES_CONTAINER_STOP_TIME_LIMIT` raises it, as GKE's grace period and ECS's stop timeout are raised.
 - **`Heartbeat__WaitInSeconds` is 60**, an app setting, which App Service hands to the container as an environment variable.
 - **Logs go to the app's own log files**, read with `az webapp log tail`. Sending them to the Log Analytics workspace is a later step.
 - **Row 4 of the platform table** applies: "Azure App Service", `azure`, `azure.app_service`, the app's name as the service, the region, and the instance, with no revision. An image published before the row was added reports "Container, platform not identified"; image `2026.1127.7` is the first that names App Service.
+
+## 21. Phase 7: Azure Kubernetes Service
+
+The same image on Azure Kubernetes Service, deployed by hand from `docs/INSTALL-azure-aks.md`. It reuses phase 5's resource group, region and registry. It is the Azure match for phase 3, and where it can it repeats phase 3's choices, so that what differs between the two clouds' Kubernetes shows. Recommended on 2026-11-27 and not yet decided by Matt (decision D15). Nothing in this section has been run; section 14 lists what the first deploy must confirm.
+
+- **An ordinary AKS cluster, not AKS Automatic.** Automatic is the match for GKE's Autopilot: Azure runs and sizes the nodes. It comes with a paid control plane and extras of its own, and Microsoft's page states no smallest size for it. A free trial allows 4 cores in a region, so the cluster is an ordinary one, on the free tier of the control plane.
+- **One node with 4 cores.** AKS requires the machines of a cluster's first node pool to have at least 4 cores and does not allow the burstable B sizes there. That one node is the whole of a free trial's allowance in the region. GKE's Autopilot billed for a pod's 0.1 core; here the whole machine is billed by the hour.
+- **The cluster is deleted when the phase is confirmed.** It is the only Azure phase whose resources cost credit while idle. The registry, the Container Apps app and the App Service app stay.
+- **The cluster pulls from phase 5's registry as its own identity.** `--attach-acr` gives the cluster's identity the pull role, as the role assignment did for GKE's nodes. No password is stored.
+- **A Gateway and a route, not an Ingress.** GKE's files put Google's load balancer in front with an Ingress. Microsoft supports the Ingress controller in AKS's application routing only through November 2026, and names the Gateway API as what replaces it. The cluster is created with that option, and `deploy/aks/gateway.yaml` holds a Gateway of the class it provides and a route that sends every request to the service. A proxy still sits in front of the container, so forwarded headers and Problem Details are tested through it again. Plain HTTP on a public address, as on GKE; HTTPS needs a domain and a certificate.
+- **The other files are GKE's.** `deploy/aks/` has the same namespace, the same deployment and a service without Google's annotation. The probes, the 30-second grace period, the non-root user and the dropped capabilities are unchanged.
+- **`ForwardedHeaders:ForwardLimit` is not set.** GKE needed 2, found on its first deploy. What AKS's gateway adds to `X-Forwarded-For`, and whether the load balancer in front of the gateway keeps the caller's address, is not documented, so the default of 1 applies until the first deploy shows what the application reports (decision D11).
+- **Logs are read with `kubectl logs`.** Sending the pod's console to the Log Analytics workspace is an add-on, left for later.
+- **No deploy workflow is planned while the cluster is temporary.** If the cluster is kept, the workflow follows Deploy to Google Kubernetes Engine and signs in as Azure's `github-deployer` (section 16).
+- **The Kubernetes row of the platform table** applies: "Kubernetes", the pod's name as the instance, no cloud provider, as on GKE. Nothing in a pod's environment is expected to say the cluster is Azure's, so no new row and no new image are needed.
