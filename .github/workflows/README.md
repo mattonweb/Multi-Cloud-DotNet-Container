@@ -35,3 +35,7 @@ Seven of the eight deploy workflows store no cloud key. GitHub issues a short-li
 ## Before the first run
 
 The platform has to exist first. Follow its `INSTALL.md` once by hand. The comment at the top of each workflow file lists what else the workflow needs, including the repository secrets that hold the cloud account's identifiers.
+
+## Logs from a full run
+
+GitHub deletes a run's log after 90 days. [`2026-11-28-deployment-logs.zip`](../../2026-11-28-deployment-logs.zip), at the top of the repository, holds the logs from one full run: **Publish image** built image `2026.1128.9`, and all eight deploy workflows then deployed it. Each log shows the same digest, `sha256:464a4590…`, and the platform answering. GitHub replaced each cloud account's identifiers with `***` before writing them.
