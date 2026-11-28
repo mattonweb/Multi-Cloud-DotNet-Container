@@ -72,7 +72,7 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ---
 ## Project status
 
-**Seven of the eight deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). The Google and Azure deployments work by hand and through GitHub Actions; the Oracle deployment works by hand.
+**Seven of the eight deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
 
 AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed.
 
@@ -85,7 +85,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 |5|Azure Container Apps|Complete|
 |6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Complete|
-|8|Oracle Kubernetes Engine|Complete, by hand|
+|8|Oracle Kubernetes Engine|Complete|
 
 ## Repository contents
 
@@ -126,5 +126,6 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
     - **Deploy to Azure Container Apps** — Deploys the published image to Azure Container Apps.
     - **Deploy to Azure App Service** — Deploys the published image to Azure App Service.
     - **Deploy to Azure Kubernetes Service** — Deploys the published image to AKS.
+    - **Deploy to Oracle Kubernetes Engine** — Deploys the published image to OKE.
 
-All six workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.
+All seven workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.

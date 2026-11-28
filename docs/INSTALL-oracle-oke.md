@@ -144,6 +144,24 @@ The service answers on plain HTTP at that address. To deploy another image later
 
 To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud --tail 20`.
 
+## Deploy with GitHub Actions
+
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+2. **Deploy to Oracle Kubernetes Engine** — Copies the published image into Oracle's registry, keeping its digest. It then applies the files in `deploy/oke/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
+
+The cluster and the registry repository must already exist, as created in the steps above. The workflow creates the namespace, deployment and service if they are missing.
+
+> **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
+>
+> - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
+> - [deploy-oracle-oke.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-oracle-oke.yml)
+>
+> All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
+>
+> This deploy workflow signs in to Oracle with a stored key, where the Google and Azure workflows store none. It needs an Oracle user named `github-deployer` that may use clusters and manage registry repositories, and five repository secrets. The top of the workflow file lists what must exist. This guide does not cover that setup.
+
 ---
 
 ## What is different here
