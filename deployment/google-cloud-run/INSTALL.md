@@ -1,6 +1,6 @@
 # Install: Google Cloud Run
 
-Deploys the container image described in [INSTALL-local-docker.md](INSTALL-local-docker.md), unchanged, to Google Cloud Run. The image is built in Cloud Shell, pushed to Artifact Registry, and deployed manually.
+Deploys the container image described in [the local Docker install guide](../local-docker/INSTALL.md), unchanged, to Google Cloud Run. The image is built in Cloud Shell, pushed to Artifact Registry, and deployed manually.
 
 ## Before you begin
 
@@ -78,7 +78,7 @@ gcloud run deploy multi-cloud --image $IMAGE --region us-central1 --allow-unauth
 ```
 
 - `--allow-unauthenticated` **makes the service public**: anyone with its address can call every route, the error routes and the notes API included. That is harmless for a placeholder whose notes live in memory, and it lets you call the service with plain `curl`. Without it, every call needs a Google sign-in token.
-- `Heartbeat__WaitInSeconds=60` writes a heartbeat every minute instead of every ten. Every setting in [INSTALL-local-docker.md](INSTALL-local-docker.md) is passed the same way.
+- `Heartbeat__WaitInSeconds=60` writes a heartbeat every minute instead of every ten. Every setting in [the local Docker install guide](../local-docker/INSTALL.md) is passed the same way.
 - `PORT` is not set here: Cloud Run sets it, to 8080, and the application listens on it.
 
 The deploy names the new revision, such as `multi-cloud-00001-gdz`, and prints the service's address. To deploy a new image later, run the build steps and this command again; each deploy is a new revision.
@@ -92,7 +92,7 @@ URL=$(gcloud run services describe multi-cloud --region us-central1 --format='va
 
 ## Publish and deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1111.1`.
 2. **Deploy to Google Cloud Run** — Copies the published image to the Artifact Registry repository configured above and deploys it to the existing `multi-cloud` service. The image is referenced by its digest, preserving the exact image built and published by the first workflow.
@@ -113,7 +113,7 @@ The Cloud Run service must already exist, as created in the manual deployment st
 
 ## What is different here
 
-- **The platform** is row 1 of the table in [SDD.md](SDD.md) section 4: Cloud Run sets `K_SERVICE` and `K_REVISION`, confirmed on the first run. The log lines carry `cloud.provider` `gcp` and `cloud.platform` `gcp_cloud_run`, and no `cloud.region`.
+- **The platform** is row 1 of the table in [SDD.md](../../docs/SDD.md) section 4: Cloud Run sets `K_SERVICE` and `K_REVISION`, confirmed on the first run. The log lines carry `cloud.provider` `gcp` and `cloud.platform` `gcp_cloud_run`, and no `cloud.region`.
 - **HTTPS ends at Google's front end.** The caller speaks HTTP/2 over HTTPS to `Google Frontend`; the container gets plain HTTP on port 8080, with `X-Forwarded-Proto` and `X-Forwarded-For`, which the image honors. The front end also adds an `x-cloud-trace-context` header to each response.
 - **The port** comes from `PORT`, which Cloud Run sets.
 - **The logs** go to Cloud Logging, where each JSON line becomes the entry's `jsonPayload`, its `severity` the entry's severity and its `message` the entry's summary (decision D8). Cloud Run adds its own request log beside them.

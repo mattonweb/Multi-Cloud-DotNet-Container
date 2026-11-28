@@ -1,6 +1,6 @@
 # Google Kubernetes Engine
 
-These four files tell a Google Kubernetes Engine cluster how to run the container image. The [install guide](../../docs/INSTALL-gcp-gke.md) applies them in the order below.
+These four files tell a Google Kubernetes Engine cluster how to run the container image. The [install guide](INSTALL.md) applies them in the order below.
 
 A request from the internet arrives at the load balancer that `ingress.yaml` asks for. The load balancer uses the service from `service.yaml` to find the pod from `deployment.yaml`, and sends the request to it.
 

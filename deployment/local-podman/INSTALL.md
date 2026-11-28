@@ -1,8 +1,8 @@
 # Install: local, with Podman
 
-Builds and runs the same image as [INSTALL-local-docker.md](INSTALL-local-docker.md), with Podman in place of Docker, and records what differs. Nothing in this repository changes for Podman: the same `Dockerfile`, the same `.dockerignore`, the same code.
+Builds and runs the same image as [the local Docker install guide](../local-docker/INSTALL.md), with Podman in place of Docker, and records what differs. Nothing in this repository changes for Podman: the same `Dockerfile`, the same `.dockerignore`, the same code.
 
-**These steps have not been run yet.** They were written on 2026-11-16 from Podman's documentation and from reading this repository's files; Podman was not installed on the machine that wrote them. The first run confirms them, and corrects this file and section 13 of [SDD.md](SDD.md) where it differs.
+**These steps have not been run yet.** They were written on 2026-11-16 from Podman's documentation and from reading this repository's files; Podman was not installed on the machine that wrote them. The first run confirms them, and corrects this file and section 13 of [SDD.md](../../docs/SDD.md) where it differs.
 
 ## The image definition, the image and the container
 
@@ -18,7 +18,7 @@ The image format and the way registries exchange images are open standards, from
 
 ## Prerequisites
 
-- **.NET SDK 10.0** and **curl**, as in [INSTALL-local-docker.md](INSTALL-local-docker.md).
+- **.NET SDK 10.0** and **curl**, as in [the local Docker install guide](../local-docker/INSTALL.md).
 - **Podman** that builds `linux/amd64` images. On Windows and macOS, Podman Desktop installs the Podman engine and creates the Linux virtual machine it runs in, the "Podman machine"; on Linux, the `podman` package needs no virtual machine. Check with `podman version`: both a client and a server should answer.
 - **On Windows**: WSL 2 turned on, administrator rights for the setup, and 6 GB of memory for the Podman machine (Podman Desktop's documentation). Podman Desktop's own page gives the install command:
 
@@ -40,7 +40,7 @@ The commands below are written for a bash shell (Git Bash on Windows works) and 
 
 ## One-time setup
 
-The clone, as in [INSTALL-local-docker.md](INSTALL-local-docker.md). There is nothing else to set up.
+The clone, as in [the local Docker install guide](../local-docker/INSTALL.md). There is nothing else to set up.
 
 ## Build
 
@@ -68,7 +68,7 @@ Podman stores an image whose tag names no registry as `localhost/multi-cloud-dot
 podman run --detach --name multi-cloud --publish 8080:8080 --env Heartbeat__WaitInSeconds=15 multi-cloud-dotnet-container:local
 ```
 
-The application listens on <http://localhost:8080> in the Production environment, as the image's non-root user. The settings table in [INSTALL-local-docker.md](INSTALL-local-docker.md) applies unchanged.
+The application listens on <http://localhost:8080> in the Production environment, as the image's non-root user. The settings table in [the local Docker install guide](../local-docker/INSTALL.md) applies unchanged.
 
 ## What is different here
 

@@ -1,6 +1,6 @@
 # Azure Container Apps
 
-One file tells Azure Container Apps how to run the container image. The [install guide](../../docs/INSTALL-azure-container-apps.md) fills in its blanks and creates the app from it with one command.
+One file tells Azure Container Apps how to run the container image. The [install guide](INSTALL.md) fills in its blanks and creates the app from it with one command.
 
 ## container-app.yaml
 

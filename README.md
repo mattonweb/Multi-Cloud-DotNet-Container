@@ -32,16 +32,16 @@ For what the application does, its HTTP API, its settings and the stack it is bu
 
 ### Install guides
 
-- [Local development with Docker](docs/INSTALL-local-docker.md)
-- [Local development with Podman](docs/INSTALL-local-podman.md) (written, not yet tested)
-- [Google Cloud Run](docs/INSTALL-gcp-cloud-run.md)
-- [Google Kubernetes Engine](docs/INSTALL-gcp-gke.md)
-- [AWS ECS on Fargate](docs/INSTALL-aws-ecs.md)
-- [Azure Container Apps](docs/INSTALL-azure-container-apps.md)
-- [Azure App Service](docs/INSTALL-azure-app-service.md)
-- [Azure Kubernetes Service](docs/INSTALL-azure-aks.md)
-- [Oracle Kubernetes Engine](docs/INSTALL-oracle-oke.md)
-- [AWS Elastic Kubernetes Service](docs/INSTALL-aws-eks.md)
+- [Local development with Docker](deployment/local-docker/INSTALL.md)
+- [Local development with Podman](deployment/local-podman/INSTALL.md) (written, not yet tested)
+- [Google Cloud Run](deployment/google-cloud-run/INSTALL.md)
+- [Google Kubernetes Engine](deployment/google-kubernetes-engine/INSTALL.md)
+- [AWS ECS on Fargate](deployment/amazon-elastic-container-service/INSTALL.md)
+- [Azure Container Apps](deployment/azure-container-apps/INSTALL.md)
+- [Azure App Service](deployment/azure-app-service/INSTALL.md)
+- [Azure Kubernetes Service](deployment/azure-kubernetes-service/INSTALL.md)
+- [Oracle Kubernetes Engine](deployment/oracle-kubernetes-engine/INSTALL.md)
+- [AWS Elastic Kubernetes Service](deployment/amazon-elastic-kubernetes-service/INSTALL.md)
 
 ### Source, design, and license
 

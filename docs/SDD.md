@@ -39,8 +39,11 @@ Dockerfile                                 the one image definition
 .dockerignore
 docs/
   SDD.md                                   this document
-  INSTALL-local-docker.md                  run it with dotnet, run it with Docker
-  INSTALL-local-podman.md                  the same image with Podman, and what differs
+  HOW-DEPLOYMENT-WORKS.md                  how the image is built once and deployed to each platform
+deployment/
+  <platform>/                              one folder per platform: README.md, INSTALL.md and its settings files
+  local-docker/                            run it with dotnet, run it with Docker
+  local-podman/                            the same image with Podman, and what differs
 application/
   README.md                                what the application does: its routes, settings and stack (added 2026-11-28)
   Multi-Cloud Container Solution.slnx      the one solution file
@@ -365,7 +368,7 @@ verb can be sent from Visual Studio.
 
 ## 11. Documents the first session writes
 
-- `docs/INSTALL-local-docker.md` (named `INSTALL-local.md` until 2026-11-16), with these headings, which every later
+- `deployment/local-docker/INSTALL.md`, with these headings, which every later
   install file repeats: Prerequisites, One-time setup, Build, Run, Verify, Tear down, What is different here. The
   Verify section gives a `curl` command for every route and verb.
 - `README.md`: replace the placeholder sections with the routes, the settings, and the exact version of every
@@ -620,7 +623,7 @@ turns out different is corrected here in the same change that discovers it.
 - **The AWS CLI's answers carry no stray carriage return in Git Bash.** A value captured with `$(...)` held only its own characters.
 - **Finding: the AWS CLI installed 27 sets of instructions for AI coding tools, unasked.** About a minute after the first sign-in, folders named for AWS services appeared under `.claude/skills`, `.kiro/skills` and `.agents/skills` in the user's home folder, each beside an empty `.aws-cli-skills.lock`. `aws agent-toolkit list-installed-skills` and `remove-skill` list and remove them.
 
-**Confirmed on AWS ECS, 2026-11-28** (section 17), by Matt running `docs/INSTALL-aws-ecs.md` in Git Bash on Windows:
+**Confirmed on AWS ECS, 2026-11-28** (section 17), by Matt running `deployment/amazon-elastic-container-service/INSTALL.md` in Git Bash on Windows:
 
 - **Every step passed on an account AWS had not finished verifying.** The repository, ECS's service-linked role, the task's execution role, both security groups, the load balancer, the target group, the listener, the cluster and the service were each created on the first try, and the task started. CloudShell was still closed.
 - **ECS's service-linked role did not exist before the install step made it.** The step answered with the new role's name, `AWSServiceRoleForECS`. Whether the first cluster would have made it on its own was not tried.
@@ -665,7 +668,7 @@ turns out different is corrected here in the same change that discovers it.
 - **The commands in the install file build the requests they should.** `aws eks create-cluster`, `aws ec2 create-tags` and `aws eks associate-access-policy`, as written, were run against an address on Matt's computer where nothing listens, so each request was built and checked and could reach nothing. The cluster request held Auto Mode's three parts, the two subnets as a list, and the one node pool `system`.
 - **`kubectl` on Matt's computer is version 1.32**, from Docker Desktop, five versions behind the cluster's 1.37. Kubernetes supports one version apart. The commands these steps use are old and plain; the first `kubectl get nodepools` shows whether it matters.
 
-**Confirmed by hand on Amazon EKS, 2026-11-28** (section 22), by Matt in Git Bash on his own computer, following `docs/INSTALL-aws-eks.md` as written. No step was changed and none failed:
+**Confirmed by hand on Amazon EKS, 2026-11-28** (section 22), by Matt in Git Bash on his own computer, following `deployment/amazon-elastic-kubernetes-service/INSTALL.md` as written. No step was changed and none failed:
 
 - **The Free plan account made the cluster, and the cluster started a node.** `aws eks create-cluster` answered `CREATING`, and the wait ended with `ACTIVE` on Kubernetes 1.37. When the pod was created, the cluster started one `c7i-flex.large` node, on demand, from our own node pool, and the rollout finished inside the 10-minute wait. So this account allows the call AWS's printed policy denies, the second thing that page had wrong about it; IAM's simulator, given the region, had it right both times.
 - **A cluster created with only the `system` node pool has the node class `default`.** It was ready, and it names the role `multi-cloud-eks-node`. The `system` pool started no node of its own: the application's pod was the only pod in the cluster, in any namespace, because Auto Mode runs DNS and its controllers outside the cluster's nodes.
@@ -695,13 +698,13 @@ turns out different is corrected here in the same change that discovers it.
 **Still to confirm:**
 
 - That Podman builds and runs the image with no change to the `Dockerfile`, the `.dockerignore` or the code
-  (`docs/INSTALL-local-podman.md`, written 2026-11-16 from Podman's documentation; Podman has not been run). In
+  (`deployment/local-podman/INSTALL.md`, written 2026-11-16 from Podman's documentation; Podman has not been run). In
   particular: that `USER $APP_UID`, a variable the base image sets, resolves in Podman's builder as it does in
   Docker's; that the container's user is still uid 1654; that the short image name runs although Podman stores it as
   `localhost/…`; and which remote address the application sees, where Docker's is its network gateway.
 - That CloudWatch Logs can search the application's lines by their JSON fields, such as `severity` (decision D8). The lines arrive whole (confirmed above); a search by field has not been run.
-- That `docs/INSTALL-aws-ecs.md` deploys a second image tag as written: the Build steps with the new tag, Run step 1 again, then the `update-service` line. The first deploy and a forced replacement of the same image are confirmed above. The fifth command under "Every terminal session", which a new terminal needs after the setup, has not run either.
-- That `docs/INSTALL-aws-ecs.md` works on macOS and Linux. It has run only in Git Bash on Windows.
+- That `deployment/amazon-elastic-container-service/INSTALL.md` deploys a second image tag as written: the Build steps with the new tag, Run step 1 again, then the `update-service` line. The first deploy and a forced replacement of the same image are confirmed above. The fifth command under "Every terminal session", which a new terminal needs after the setup, has not run either.
+- That `deployment/amazon-elastic-container-service/INSTALL.md` works on macOS and Linux. It has run only in Git Bash on Windows.
 - That Deploy to AWS ECS copies a tag ECR does not yet hold, rolls out a new image, and fails the run when ECS rolls a deployment back. Its one passing run found the tag already copied and deployed the same image again.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
 - How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
@@ -714,7 +717,7 @@ turns out different is corrected here in the same change that discovers it.
 - That a container App Service replaces writes its `Stopping` heartbeat. Microsoft documents a stop limit of 5 seconds by default, shorter than the application's 8-second shutdown; the app's settings raise it to 30. Two containers were replaced on 2026-11-27 and neither one's last log lines were read.
 - Whether App Service unloads the app on the Free tier when no requests arrive, and what the heartbeat shows when it does. The Free tier has no Always On.
 - That the health check's requests stay out of the application's request log. Microsoft says they are sent once a minute; the log read on 2026-11-27 covered about a minute and showed none, which is too short to say.
-- That `docs/INSTALL-aws-eks.md` deploys a second image tag as written, and that it works on macOS and Linux. The first deploy and a replaced pod of the same image are confirmed above. It has run only in Git Bash on Windows.
+- That `deployment/amazon-elastic-kubernetes-service/INSTALL.md` deploys a second image tag as written, and that it works on macOS and Linux. The first deploy and a replaced pod of the same image are confirmed above. It has run only in Git Bash on Windows.
 - How many requests a rollout on EKS loses when the image is new. One measurement, of a restart with the same image, lost one of 150 (above).
 - That EKS removes the node when no pod needs it, and what the cluster's own load balancer, target group and security groups look like after the Ingress is deleted. Nothing on EKS has been deleted yet.
 
@@ -780,7 +783,7 @@ deploy workflow once its manual steps have been run and pass.
 
 ## 16. Google Kubernetes Engine
 
-The same image on GKE, deployed by hand first from `docs/INSTALL-gcp-gke.md`, then by a deploy workflow once those
+The same image on GKE, deployed by hand first from `deployment/google-kubernetes-engine/INSTALL.md`, then by a deploy workflow once those
 steps pass (section 15). Decided by Matt on 2026-11-11 (decision D10).
 
 - **An Autopilot cluster**, `multi-cloud`, in `us-central1`, the region of the image repository. Google runs, sizes and
@@ -810,7 +813,7 @@ steps pass (section 15). Decided by Matt on 2026-11-11 (decision D10).
 
 ## 17. AWS ECS on Fargate
 
-The same image on Amazon ECS, deployed by hand first from `docs/INSTALL-aws-ecs.md`, then by a deploy workflow once
+The same image on Amazon ECS, deployed by hand first from `deployment/amazon-elastic-container-service/INSTALL.md`, then by a deploy workflow once
 those steps pass (section 15). Each choice keeps AWS comparable with the two Google platforms. Decided by Matt on
 2026-11-11, taking the recommendations (decision D12).
 
@@ -852,7 +855,7 @@ those steps pass (section 15). Each choice keeps AWS comparable with the two Goo
 
 ## 18. Azure Container Apps
 
-The same image on Azure Container Apps, deployed by hand first from `docs/INSTALL-azure-container-apps.md`, then by a deploy workflow once those steps pass (section 15). It is the first of three Azure platforms; App Service and Azure Kubernetes Service follow and are designed when they start (decision D13). Each choice keeps Azure comparable with the platforms before it. Section 13 lists what the first deploy, on 2026-11-27, confirmed, and what this section still takes from Microsoft's documentation alone.
+The same image on Azure Container Apps, deployed by hand first from `deployment/azure-container-apps/INSTALL.md`, then by a deploy workflow once those steps pass (section 15). It is the first of three Azure platforms; App Service and Azure Kubernetes Service follow and are designed when they start (decision D13). Each choice keeps Azure comparable with the platforms before it. Section 13 lists what the first deploy, on 2026-11-27, confirmed, and what this section still takes from Microsoft's documentation alone.
 
 - **Container Apps is Azure's match for Cloud Run.** Azure runs the servers, gives the app a public HTTPS address, and replaces the app one revision at a time. Its smallest size, 0.25 vCPU and 0.5 GiB, is what the app asks for.
 - **One resource group, `multi-cloud`, holds everything Azure creates for this repository**, in the `centralus` region (Iowa), the match for Google's `us-central1`. Deleting the group deletes all of it, which neither Google nor AWS offers so simply. App Service and Azure Kubernetes Service use the same group and region.
@@ -871,7 +874,7 @@ The same image on Azure Container Apps, deployed by hand first from `docs/INSTAL
 
 ## 19. Azure App Service
 
-The same image on Azure App Service, run as a custom container, deployed by hand first from `docs/INSTALL-azure-app-service.md`, then by a deploy workflow once those steps pass (section 15). It reuses what the Container Apps deployment made: the `multi-cloud` resource group, the registry and the image in it, and the identity that pulls. Decided by Matt on 2026-11-27, taking the recommendations, and changed the same day where the free trial's quota forced it (decision D14). Section 13 lists what the first deploy confirmed and what is still open.
+The same image on Azure App Service, run as a custom container, deployed by hand first from `deployment/azure-app-service/INSTALL.md`, then by a deploy workflow once those steps pass (section 15). It reuses what the Container Apps deployment made: the `multi-cloud` resource group, the registry and the image in it, and the identity that pulls. Decided by Matt on 2026-11-27, taking the recommendations, and changed the same day where the free trial's quota forced it (decision D14). Section 13 lists what the first deploy confirmed and what is still open.
 
 - **App Service is Azure's long-standing web hosting**, here running an image instead of code. Unlike the other platforms, an app does not get servers of its own: it runs on an App Service plan, a fixed set of servers that is billed whether or not the app is busy.
 - **A Linux plan on the Free tier, F1, in `westus3`.** The design first chose the Basic tier, B1, in `centralus`: the smallest tier Microsoft's own tutorial uses, and one that offers Always On. The free trial allowed no B1 and no F1 server there, and no F1 server in five more regions; `westus3` was the first region tried that allowed one. The Free tier runs a custom container, which Microsoft's pages do not say. The plan is in a different region from the registry, so the image is pulled across regions.
@@ -890,7 +893,7 @@ The same image on Azure App Service, run as a custom container, deployed by hand
 
 ## 20. Azure Kubernetes Service
 
-The same image on Azure Kubernetes Service, deployed by hand from `docs/INSTALL-azure-aks.md`. It reuses the Container Apps deployment's resource group, region and registry. It is the Azure match for the Google Kubernetes Engine deployment, and where it can it repeats the Google Kubernetes Engine deployment's choices, so that what differs between the two clouds' Kubernetes shows. Decided by Matt on 2026-11-27, taking the recommendations (decision D15). Section 13 lists what the first deploy confirmed and what is still open.
+The same image on Azure Kubernetes Service, deployed by hand from `deployment/azure-kubernetes-service/INSTALL.md`. It reuses the Container Apps deployment's resource group, region and registry. It is the Azure match for the Google Kubernetes Engine deployment, and where it can it repeats the Google Kubernetes Engine deployment's choices, so that what differs between the two clouds' Kubernetes shows. Decided by Matt on 2026-11-27, taking the recommendations (decision D15). Section 13 lists what the first deploy confirmed and what is still open.
 
 - **An ordinary AKS cluster, not AKS Automatic.** Automatic is the match for GKE's Autopilot: Azure runs and sizes the nodes. It comes with a paid control plane and extras of its own, and Microsoft's page states no smallest size for it. A free trial allows 4 cores in a region, so the cluster is an ordinary one, on the free tier of the control plane.
 - **One node with 4 cores.** AKS requires the machines of a cluster's first node pool to have at least 4 cores and does not allow the burstable B sizes there. That one node is the whole of a free trial's allowance in the region. The size is `Standard_D4s_v7`: the free trial is barred from the older 4-core sizes in `centralus` (section 13). GKE's Autopilot billed for a pod's 0.1 core; here the whole machine is billed by the hour.
@@ -905,7 +908,7 @@ The same image on Azure Kubernetes Service, deployed by hand from `docs/INSTALL-
 
 ## 21. Oracle Kubernetes Engine
 
-The same image on Oracle Cloud, deployed by hand from `docs/INSTALL-oracle-oke.md`, in the account's home and only region, `us-chicago-1`. Recommended on 2026-11-28, and built that way by Matt the same day (decision D16). Section 13 lists what the first deploy confirmed and what is still open.
+The same image on Oracle Cloud, deployed by hand from `deployment/oracle-kubernetes-engine/INSTALL.md`, in the account's home and only region, `us-chicago-1`. Recommended on 2026-11-28, and built that way by Matt the same day (decision D16). Section 13 lists what the first deploy confirmed and what is still open.
 
 - **Oracle has two managed ways to run a container, and only one is open.** Container Instances hands Oracle an image and no servers, and was the first choice. Read from the account on 2026-11-28: in `us-chicago-1` the service offers one shape, `CI.Standard.E4.Flex`, and the free trial's limit for that family's cores, `standard-e4-core-count`, is 0 in all three availability domains, where Oracle's page says a trial has 6. Oracle Kubernetes Engine runs on ordinary virtual machines, and the trial has cores for those: 13 of the E5 family and 16 of the E3 in each domain. So Oracle is Kubernetes, a third time. A limit increase was not asked for; the lab ends within the week.
 - **Oracle's free ARM machines cannot run the image.** It is built for `linux/amd64` only. Building it for two processor types from the one `Dockerfile` was considered and set aside: every platform would then run the same tag but not the same bytes, which is the claim the digest check exists to prove.
@@ -922,7 +925,7 @@ The same image on Oracle Cloud, deployed by hand from `docs/INSTALL-oracle-oke.m
 
 ## 22. Amazon EKS
 
-The same image on Amazon Elastic Kubernetes Service, deployed by hand from `docs/INSTALL-aws-eks.md`, in `us-east-2`. It is a second way to run the image on AWS and the fourth Kubernetes, after GKE, AKS and OKE. Matt added it on 2026-11-28, once the other platforms were done. It reuses what the ECS deployment made: the sign-in, the default VPC and its two subnets, and the ECR repository with the image already in it. Matt decided its three choices on 2026-11-28, taking the recommendations (decision D18). Section 13 lists what was read from the account before this was written, and what the first deploy by hand confirmed the same day: every step ran as written.
+The same image on Amazon Elastic Kubernetes Service, deployed by hand from `deployment/amazon-elastic-kubernetes-service/INSTALL.md`, in `us-east-2`. It is a second way to run the image on AWS and the fourth Kubernetes, after GKE, AKS and OKE. Matt added it on 2026-11-28, once the other platforms were done. It reuses what the ECS deployment made: the sign-in, the default VPC and its two subnets, and the ECR repository with the image already in it. Matt decided its three choices on 2026-11-28, taking the recommendations (decision D18). Section 13 lists what was read from the account before this was written, and what the first deploy by hand confirmed the same day: every step ran as written.
 
 - **EKS Auto Mode runs the nodes.** It is AWS's match for GKE's Autopilot: the cluster starts a node when a pod needs one, patches it, and removes it when nothing needs it. It also carries the parts an ordinary EKS cluster has installed by hand: pod networking, DNS, and the controller that makes load balancers. So the install is two roles, one tag and one cluster, and then the same four `kubectl` steps as the other clusters. AKS and OKE were ordinary clusters with a node chosen by hand, so the four clusters now show both kinds twice.
 - **Two alternatives were set aside.** A managed node group is the ordinary kind of cluster: one node of a named size, and the cheaper of the two, by up to about $2 a day with the smallest node. Its load balancer controller is not built in. Installing AWS's controller needs Helm, a long policy, a role and an add-on, about ten more steps and a tool the other guides do not use; the older controller that needs no install makes a kind of load balancer AWS no longer recommends. Fargate profiles run each pod with no node at all, as the ECS deployment runs its task. They accept only private subnets, which the default VPC does not have, so they need new subnets and a NAT gateway, and they need the same controller installed.

@@ -12,7 +12,7 @@ The application includes:
 - **An in-memory Notes API** that accepts all supported HTTP methods, allowing you to verify that firewalls, ingress rules, and network policies permit the expected HTTP traffic.
 - **A JSON root endpoint** that reports the application's view of its current runtime environment. No HTML pages are served; the application is entirely API-driven.
 
-To build it, test it and run it on your own computer, follow [Local development with Docker](../docs/INSTALL-local-docker.md). The [solution design](../docs/SDD.md) explains what was built, and why.
+To build it, test it and run it on your own computer, follow [Local development with Docker](../deployment/local-docker/INSTALL.md). The [solution design](../docs/SDD.md) explains what was built, and why.
 
 ## In this folder
 

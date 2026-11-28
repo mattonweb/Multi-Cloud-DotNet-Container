@@ -138,13 +138,13 @@ Some settings files have blanks in them, written like `${IMAGE}`. A blank stands
 
 ## Where to go next
 
-- [Run it on your own machine with Docker](INSTALL-local-docker.md)
-- [Google Cloud Run](INSTALL-gcp-cloud-run.md)
-- [Google Kubernetes Engine](INSTALL-gcp-gke.md)
-- [AWS ECS on Fargate](INSTALL-aws-ecs.md)
-- [Azure Container Apps](INSTALL-azure-container-apps.md)
-- [Azure App Service](INSTALL-azure-app-service.md)
-- [Azure Kubernetes Service](INSTALL-azure-aks.md)
-- [Oracle Kubernetes Engine](INSTALL-oracle-oke.md)
-- [AWS Elastic Kubernetes Service](INSTALL-aws-eks.md)
+- [Run it on your own machine with Docker](../deployment/local-docker/INSTALL.md)
+- [Google Cloud Run](../deployment/google-cloud-run/INSTALL.md)
+- [Google Kubernetes Engine](../deployment/google-kubernetes-engine/INSTALL.md)
+- [AWS ECS on Fargate](../deployment/amazon-elastic-container-service/INSTALL.md)
+- [Azure Container Apps](../deployment/azure-container-apps/INSTALL.md)
+- [Azure App Service](../deployment/azure-app-service/INSTALL.md)
+- [Azure Kubernetes Service](../deployment/azure-kubernetes-service/INSTALL.md)
+- [Oracle Kubernetes Engine](../deployment/oracle-kubernetes-engine/INSTALL.md)
+- [AWS Elastic Kubernetes Service](../deployment/amazon-elastic-kubernetes-service/INSTALL.md)
 - [The solution design](SDD.md), for why each choice was made

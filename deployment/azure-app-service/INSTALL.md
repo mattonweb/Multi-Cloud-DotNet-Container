@@ -1,6 +1,6 @@
 # Install: Azure App Service
 
-Deploys the published container image, unchanged, to Azure App Service, which runs it as a custom container. The app uses the resource group, the registry and the pull identity that the Container Apps guide creates ([SDD.md](SDD.md), section 19).
+Deploys the published container image, unchanged, to Azure App Service, which runs it as a custom container. The app uses the resource group, the registry and the pull identity that the Container Apps guide creates ([SDD.md](../../docs/SDD.md), section 19).
 
 ## Before you begin
 
@@ -13,7 +13,7 @@ Replace each placeholder with your own value when following the instructions. Do
 
 ## Prerequisites
 
-- **The Container Apps guide, done first.** Follow [INSTALL-azure-container-apps.md](INSTALL-azure-container-apps.md) through its Build section. That creates the `multi-cloud` resource group, your registry with one image in it, and the `multi-cloud-pull` identity. This guide deploys an image from that registry and does not copy one.
+- **The Container Apps guide, done first.** Follow [the Azure Container Apps install guide](../azure-container-apps/INSTALL.md) through its Build section. That creates the `multi-cloud` resource group, your registry with one image in it, and the `multi-cloud-pull` identity. This guide deploys an image from that registry and does not copy one.
 - **An Azure subscription.** A free trial is sufficient.
 - **Azure Cloud Shell.** Open it using the terminal icon in the Azure portal's top bar, and choose **Bash**.
 
@@ -113,7 +113,7 @@ az webapp config container set --name $APP --resource-group multi-cloud --contai
 
 ## Publish and deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to Azure App Service** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing web app. It then waits until a new container answers.
@@ -133,7 +133,7 @@ The web app must already exist, as created in the manual steps above. The deploy
 
 ## What is different here
 
-- **The platform** is row 4 of the table in [SDD.md](SDD.md) section 4: App Service sets `WEBSITE_SITE_NAME`, `REGION_NAME` and `WEBSITE_INSTANCE_ID`, so the application reports "Azure App Service", `azure`, `azure.app_service`, the app, the region and the instance, and no revision. An image published before this row was added, such as `2026.1127.6`, does not know it and reports "Container, platform not identified".
+- **The platform** is row 4 of the table in [SDD.md](../../docs/SDD.md) section 4: App Service sets `WEBSITE_SITE_NAME`, `REGION_NAME` and `WEBSITE_INSTANCE_ID`, so the application reports "Azure App Service", `azure`, `azure.app_service`, the app, the region and the instance, and no revision. An image published before this row was added, such as `2026.1127.6`, does not know it and reports "Container, platform not identified".
 - **The app runs on a plan, not on its own.** The other platforms bill for what the app uses; App Service bills for the plan's servers, busy or not. The Free tier's plan costs nothing.
 - **The port is a platform setting.** App Service expects port 80 unless `WEBSITES_PORT` says otherwise. Nothing sets `PORT`.
 - **HTTPS ends at App Service's front end**, on a name and a certificate Azure provides. HTTPS Only redirects plain HTTP.

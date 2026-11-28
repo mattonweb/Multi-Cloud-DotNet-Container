@@ -2,7 +2,7 @@
 
 This folder has no settings file. App Service takes its settings as options on Azure CLI commands, so there is nothing to keep in a file.
 
-The [install guide](../../docs/INSTALL-azure-app-service.md) runs those commands. They set:
+The [install guide](INSTALL.md) runs those commands. They set:
 
 - **The plan.** App Service runs an app on a plan, which is the set of servers the app uses. The guide creates one on the Free tier.
 - **The image** the web app runs, and the identity it pulls the image as. An identity is an account for a program.

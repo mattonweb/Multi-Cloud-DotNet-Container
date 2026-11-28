@@ -1,7 +1,7 @@
 # Deploy to Oracle Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Oracle's
-# registry, apply the manifests in deployment/oracle-kubernetes-engine/ with that digest, and check the new pod answers
-# through Oracle's load balancer. These are the steps in docs/INSTALL-oracle-oke.md, automated (docs/SDD.md sections
-# 16 and 22).
+# registry, apply the manifests in deployment/oracle-kubernetes-engine/ with that digest, and check the new pod
+# answers through Oracle's load balancer. These are the steps in deployment/oracle-kubernetes-engine/INSTALL.md,
+# automated (docs/SDD.md sections 15 and 21).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead.
@@ -173,8 +173,8 @@ jobs:
           command -v envsubst > /dev/null || sudo apt-get install --yes --no-install-recommends gettext-base
           export IMAGE="$REGISTRY_HOST/$REGISTRY_NAMESPACE/$IMAGE_NAME@$DIGEST"
 
-          # The same commands as the Run steps in docs/INSTALL-oracle-oke.md. Applying them again changes only what
-          # differs, so a run with the image already deployed leaves the pod as it is.
+          # The same commands as the Run steps in deployment/oracle-kubernetes-engine/INSTALL.md. Applying them again
+          # changes only what differs, so a run with the image already deployed leaves the pod as it is.
           kubectl apply -f deployment/oracle-kubernetes-engine/namespace.yaml
           envsubst '$IMAGE' < deployment/oracle-kubernetes-engine/deployment.yaml | kubectl apply -f -
           kubectl apply -f deployment/oracle-kubernetes-engine/service.yaml

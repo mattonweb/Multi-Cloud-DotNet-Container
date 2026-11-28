@@ -2,7 +2,7 @@
 
 This folder has no settings file. Cloud Run takes its settings as options on one command, `gcloud run deploy`, so there is nothing to keep in a file.
 
-The [install guide](../../docs/INSTALL-gcp-cloud-run.md) runs that command with four options:
+The [install guide](INSTALL.md) runs that command with four options:
 
 - **`--image`** names the container image to run.
 - **`--region us-central1`** picks where it runs.

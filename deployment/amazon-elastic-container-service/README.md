@@ -1,6 +1,6 @@
 # Amazon Elastic Container Service
 
-One file tells Amazon Elastic Container Service (ECS) how to run the container image. The [install guide](../../docs/INSTALL-aws-ecs.md) registers it with AWS, then creates the load balancer and the service with commands.
+One file tells Amazon Elastic Container Service (ECS) how to run the container image. The [install guide](INSTALL.md) registers it with AWS, then creates the load balancer and the service with commands.
 
 ## task-definition.yaml
 

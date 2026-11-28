@@ -1,6 +1,6 @@
 # Deploy to Google Cloud Run: copy a published image, by digest, from GitHub Container Registry into Artifact
 # Registry, deploy that digest to the existing Cloud Run service, and check the new revision answers. These are the
-# steps in docs/INSTALL-gcp-cloud-run.md, automated (docs/SDD.md section 15, decision D9).
+# steps in deployment/google-cloud-run/INSTALL.md, automated (docs/SDD.md section 15, decision D9).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Google through Workload Identity Federation, so no Google key is stored
@@ -49,7 +49,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$PROJECT_ID" ]; then
-            echo "The repository secret GCP_PROJECT_ID is not set; docs/INSTALL-gcp-cloud-run.md says how." >&2
+            echo "The repository secret GCP_PROJECT_ID is not set; deployment/google-cloud-run/INSTALL.md says how." >&2
             exit 1
           fi
           owner="${GITHUB_REPOSITORY_OWNER,,}"

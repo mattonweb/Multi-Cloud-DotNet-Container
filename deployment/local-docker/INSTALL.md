@@ -2,7 +2,7 @@
 
 Runs the application on one machine in two ways: with `dotnet run`, for working on the code, and in a container built and run by Docker, which is the deliverable. Every cloud's install file repeats these headings.
 
-Docker is the tool these steps were run with. [INSTALL-local-podman.md](INSTALL-local-podman.md) builds and runs the same image with Podman, from the same `Dockerfile`, and records what differs.
+Docker is the tool these steps were run with. [The local Podman install guide](../local-podman/INSTALL.md) builds and runs the same image with Podman, from the same `Dockerfile`, and records what differs.
 
 ## Prerequisites
 
@@ -86,4 +86,4 @@ A setting that is missing or out of range stops the application at startup, with
 - **The port** is 5080 under `dotnet run`, from the launch profile, and 8080 in the container, the base image's default. `PORT` is not set. Under `dotnet run`, the launch profile's address wins over `PORT`; run with `--no-launch-profile` to try `PORT` locally.
 - **The environment** is Development under `dotnet run` and Production in the container. Nothing in the code behaves differently between them; only the `deployment.environment.name` on each log line changes.
 - **The logs** go to the console: the terminal under `dotnet run`, `docker logs` in the container.
-- **Docker is a client and a daemon.** `docker build` and `docker run` ask a background service, which runs as root inside Docker's Linux virtual machine on Windows and macOS, to do the work. Podman has no such service; [INSTALL-local-podman.md](INSTALL-local-podman.md) says what that changes, and what it does not.
+- **Docker is a client and a daemon.** `docker build` and `docker run` ask a background service, which runs as root inside Docker's Linux virtual machine on Windows and macOS, to do the work. Podman has no such service; [the local Podman install guide](../local-podman/INSTALL.md) says what that changes, and what it does not.

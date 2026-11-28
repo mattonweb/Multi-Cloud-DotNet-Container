@@ -1,6 +1,7 @@
 # Deploy to AWS EKS: copy a published image, by digest, from GitHub Container Registry into ECR, apply the manifests
 # in deployment/amazon-elastic-kubernetes-service/ with that digest, and check the new pod answers through the load
-# balancer. These are the Build and Run steps in docs/INSTALL-aws-eks.md, automated (docs/SDD.md sections 15 and 22).
+# balancer. These are the Build and Run steps in deployment/amazon-elastic-kubernetes-service/INSTALL.md, automated
+# (docs/SDD.md sections 15 and 22).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to AWS as Deploy to AWS ECS does, with GitHub's own short-lived token and
@@ -10,8 +11,8 @@
 #   - everything the top of deploy-amazon-elastic-container-service.yml lists: the OpenID Connect provider, the IAM
 #     role github-deployer and the repository secret AWS_ACCOUNT_ID. That role may already push to the one ECR
 #     repository;
-#   - everything the one-time setup in docs/INSTALL-aws-eks.md creates: the two roles, the tag on the subnets and the
-#     cluster;
+#   - everything the one-time setup in deployment/amazon-elastic-kubernetes-service/INSTALL.md creates: the two roles,
+#     the tag on the subnets and the cluster;
 #   - on the role github-deployer, leave to look up the one cluster (eks:DescribeCluster on it, and nothing else in
 #     EKS), which is how kubectl learns the cluster's address;
 #   - in the cluster, an access entry for the role github-deployer with the access policy
@@ -144,8 +145,8 @@ jobs:
           command -v envsubst > /dev/null || sudo apt-get install --yes --no-install-recommends gettext-base
           export IMAGE="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_NAME@$DIGEST"
 
-          # The same commands as the Run steps in docs/INSTALL-aws-eks.md. Applying them again changes only what
-          # differs, so a run with the image already deployed leaves the pod as it is.
+          # The same commands as the Run steps in deployment/amazon-elastic-kubernetes-service/INSTALL.md. Applying
+          # them again changes only what differs, so a run with the image already deployed leaves the pod as it is.
           kubectl apply -f deployment/amazon-elastic-kubernetes-service/nodepool.yaml
           kubectl apply -f deployment/amazon-elastic-kubernetes-service/namespace.yaml
           envsubst '$IMAGE' < deployment/amazon-elastic-kubernetes-service/deployment.yaml | kubectl apply -f -

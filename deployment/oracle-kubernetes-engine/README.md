@@ -1,6 +1,6 @@
 # Oracle Kubernetes Engine
 
-These three files tell an Oracle Kubernetes Engine cluster how to run the container image. The [install guide](../../docs/INSTALL-oracle-oke.md) applies them in the order below.
+These three files tell an Oracle Kubernetes Engine cluster how to run the container image. The [install guide](INSTALL.md) applies them in the order below.
 
 A request from the internet arrives at the load balancer that `service.yaml` asks for, which sends it to the pod from `deployment.yaml`.
 

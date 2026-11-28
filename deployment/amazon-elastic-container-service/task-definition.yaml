@@ -2,7 +2,8 @@
 #
 # ${IMAGE} and ${EXECUTION_ROLE_ARN} are filled in when the file is registered, with envsubst, because both hold the
 # AWS account's ID, which stays out of this repository. Everything that differs from the other platforms is a setting
-# here, never code. docs/INSTALL-aws-ecs.md registers it with aws ecs register-task-definition --cli-input-yaml.
+# here, never code. deployment/amazon-elastic-container-service/INSTALL.md registers it with aws ecs
+# register-task-definition --cli-input-yaml.
 family: multi-cloud
 networkMode: awsvpc
 requiresCompatibilities:

@@ -1,6 +1,6 @@
 # Amazon Elastic Kubernetes Service
 
-These five files tell an Amazon Elastic Kubernetes Service (EKS) cluster how to run the container image. The [install guide](../../docs/INSTALL-aws-eks.md) applies them in the order below.
+These five files tell an Amazon Elastic Kubernetes Service (EKS) cluster how to run the container image. The [install guide](INSTALL.md) applies them in the order below.
 
 A request from the internet arrives at the load balancer that `ingress.yaml` asks for. The load balancer uses the service from `service.yaml` to find the pod from `deployment.yaml`, and sends the request to it.
 

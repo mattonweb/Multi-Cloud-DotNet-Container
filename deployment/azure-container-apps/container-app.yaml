@@ -3,7 +3,7 @@
 # ${IMAGE}, ${REGISTRY_SERVER}, ${IDENTITY_ID} and ${ENVIRONMENT_ID} are filled in when the file is applied, with
 # envsubst, because the registry's name is yours and the other three hold the subscription's ID, which stays out of
 # this repository. Everything that differs from the other platforms is a setting here, never code.
-# docs/INSTALL-azure-container-apps.md applies it with az containerapp create --yaml.
+# deployment/azure-container-apps/INSTALL.md applies it with az containerapp create --yaml.
 location: centralus
 # The identity the app pulls its image as. It holds the pull role on the registry and nothing else; the application
 # calls no Azure API.

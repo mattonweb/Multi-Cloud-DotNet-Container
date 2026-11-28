@@ -1,6 +1,6 @@
 # Azure Kubernetes Service
 
-These four files tell an Azure Kubernetes Service cluster how to run the container image. The [install guide](../../docs/INSTALL-azure-aks.md) applies them in the order below.
+These four files tell an Azure Kubernetes Service cluster how to run the container image. The [install guide](INSTALL.md) applies them in the order below.
 
 A request from the internet arrives at the gateway that `gateway.yaml` asks for. The gateway uses the service from `service.yaml` to find the pod from `deployment.yaml`, and sends the request to it.
 

@@ -1,7 +1,7 @@
 # Deploy to Google Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Artifact
-# Registry, apply the manifests in deployment/google-kubernetes-engine/ with that digest, and check the new pod answers
-# through Google's load balancer. These are the steps in docs/INSTALL-gcp-gke.md, automated (docs/SDD.md section 15
-# and 17).
+# Registry, apply the manifests in deployment/google-kubernetes-engine/ with that digest, and check the new pod
+# answers through Google's load balancer. These are the steps in deployment/google-kubernetes-engine/INSTALL.md,
+# automated (docs/SDD.md sections 15 and 16).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Google through Workload Identity Federation, as Deploy to Google Cloud
@@ -56,7 +56,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$PROJECT_ID" ]; then
-            echo "The repository secret GCP_PROJECT_ID is not set; docs/INSTALL-gcp-cloud-run.md says how." >&2
+            echo "The repository secret GCP_PROJECT_ID is not set; deployment/google-cloud-run/INSTALL.md says how." >&2
             exit 1
           fi
           owner="${GITHUB_REPOSITORY_OWNER,,}"
@@ -132,8 +132,8 @@ jobs:
           command -v envsubst > /dev/null || sudo apt-get install --yes --no-install-recommends gettext-base
           export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME@$DIGEST"
 
-          # The same commands as the Run step in docs/INSTALL-gcp-gke.md. Applying them again changes only what
-          # differs, so a run with the image already deployed leaves the pod as it is.
+          # The same commands as the Run step in deployment/google-kubernetes-engine/INSTALL.md. Applying them again
+          # changes only what differs, so a run with the image already deployed leaves the pod as it is.
           kubectl apply -f deployment/google-kubernetes-engine/namespace.yaml
           envsubst '$IMAGE' < deployment/google-kubernetes-engine/deployment.yaml | kubectl apply -f -
           kubectl apply -f deployment/google-kubernetes-engine/service.yaml \
