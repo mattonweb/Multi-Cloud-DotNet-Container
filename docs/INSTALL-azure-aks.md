@@ -2,8 +2,6 @@
 
 Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deploy/aks/`, and a gateway that gives the app a public address ([SDD.md](SDD.md), section 21).
 
-**These steps have not been run yet.** They were written on 2026-11-27 from Microsoft's documentation. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
-
 ## Before you begin
 
 These instructions use one placeholder:
@@ -51,10 +49,10 @@ Cloud Shell disconnects after a while without use. Nothing in Azure is lost when
 2. **Create the cluster.** It has one node with 4 cores, the smallest AKS allows for a cluster's first node, on the free tier of the control plane. `--attach-acr` lets the cluster pull from your registry. The last two options add the gateway the app's public address comes from. It takes five to ten minutes.
 
    ```bash
-   az aks create --name multi-cloud --resource-group multi-cloud --location centralus --tier free --node-count 1 --node-vm-size Standard_D4s_v5 --attach-acr $REGISTRY --enable-gateway-api --enable-app-routing-istio --generate-ssh-keys --query provisioningState --output tsv
+   az aks create --name multi-cloud --resource-group multi-cloud --location centralus --tier free --node-count 1 --node-vm-size Standard_D4s_v7 --attach-acr $REGISTRY --enable-gateway-api --enable-app-routing-istio --generate-ssh-keys --query provisioningState --output tsv
    ```
 
-   Expect `Succeeded`. If it answers that it cannot be completed without more quota, your subscription allows fewer than 4 cores of that size in that region, and nothing was created; try another region after `--location`.
+   Expect `Succeeded`. A subscription can be refused a machine size in two ways: the size is barred for it in that region, or its family has too few cores of quota there. A free trial was barred from every older 4-core size in `centralus` and allowed the newest, which is why this step names `Standard_D4s_v7`. To see which sizes your subscription may use, run `az vm list-skus --location centralus --size Standard_D4 --all --output table`; a size with no restriction listed is open to you.
 
 3. **Point `kubectl` at the cluster.**
 
@@ -92,7 +90,7 @@ Nothing is built here. AKS runs an image that is already in your registry. Name 
    envsubst '$IMAGE' < deploy/aks/deployment.yaml | kubectl apply -f -
    ```
 
-3. **Create the service and the gateway.**
+3. **Create the service and the gateway.** Expect four lines ending `created`: the service, the gateway's settings, the gateway and its route.
 
    ```bash
    kubectl apply -f deploy/aks/service.yaml -f deploy/aks/gateway.yaml
@@ -118,13 +116,11 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## What is different here
 
-Nothing below has been seen in a running cluster yet. It is what Microsoft's documentation says to expect.
-
 - **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Azure's. It is what GKE reports.
 - **The cluster needs a 4-core node.** AKS does not allow a smaller machine, or a burstable one, for a cluster's first node. GKE's Autopilot asks for no node at all.
 - **A Gateway, not an Ingress.** GKE's files use an Ingress. Microsoft supports its Ingress controller only through November 2026 and points to the Gateway API in its place, so `deploy/aks/` has a Gateway and a route.
 - **HTTPS is not set up.** The gateway answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
-- **The forwarded headers are not known yet.** Nothing sets `ForwardedHeaders__ForwardLimit`. The first deploy shows whether the application reports the caller's address or a proxy's, as it did on GKE ([SDD.md](SDD.md), decision D11).
+- **The gateway's service is told to keep the caller's address.** By default Azure's load balancer hands a request to a node, and the node passes it on under its own address, so the application reports the node as every caller. `deploy/aks/gateway.yaml` sets the service's `externalTrafficPolicy` to `Local`, which keeps the caller's address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right. On GKE the fix was the other way round: the caller's address arrived, and the limit had to be raised to 2 to reach it.
 - **The port** is the image's own 8080; nothing sets `PORT`.
 - **Kubernetes probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`.
 - **A stopped pod gets 30 seconds**, longer than the application's 8-second shutdown, so it writes its `Stopping` heartbeat.

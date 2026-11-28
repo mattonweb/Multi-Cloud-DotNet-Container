@@ -3,6 +3,28 @@
 # front of the container, as the Ingress is on GKE. AKS uses the Gateway API here, not an Ingress: Microsoft supports
 # its Ingress controller only through November 2026. Plain HTTP on a public IP; HTTPS would need a domain and a
 # certificate.
+#
+# The first deploy reported the node's own address, 10.224.0.4, as every caller's. By default the load balancer Azure
+# puts in front of the gateway hands a request to any node, and the node passes it on under its own address, so the
+# gateway never sees who called. The settings below change that default: with externalTrafficPolicy Local the request
+# keeps the caller's address as far as the gateway, which then reports it to the application. Microsoft's page says
+# the three health probe annotations must be unset with it. It is a platform setting, as ForwardLimit is on GKE
+# (docs/SDD.md, decision D11); the application is unchanged.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: multi-cloud-gateway
+  namespace: multi-cloud
+data:
+  service: |
+    spec:
+      externalTrafficPolicy: Local
+    metadata:
+      annotations:
+        service.beta.kubernetes.io/port_80_health-probe_port:
+        service.beta.kubernetes.io/port_80_health-probe_protocol:
+        service.beta.kubernetes.io/port_80_health-probe_request-path:
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -11,6 +33,12 @@ metadata:
 spec:
   # The class AKS's application routing provides when the cluster is created with --enable-app-routing-istio.
   gatewayClassName: approuting-istio
+  # The settings above, applied to the service Azure creates for this gateway.
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: multi-cloud-gateway
   listeners:
     - name: http
       port: 80
