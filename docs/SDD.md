@@ -58,6 +58,7 @@ docs/
   INSTALL-local-docker.md                  phase 1: run it with dotnet, run it with Docker
   INSTALL-local-podman.md                  the same image with Podman, and what differs
 application/
+  README.md                                what the application does: its routes, settings and stack (added 2026-11-28)
   Multi-Cloud Container Solution.slnx      the one solution file
   Directory.Build.props                    house build settings (already in the repository)
   .editorconfig                            house C# style (already in the repository)
@@ -389,6 +390,8 @@ verb can be sent from Visual Studio.
 Verify and Tear down sections were removed from the local and Google Cloud files, and the files link to the workflows
 instead of repeating their steps. `README.md` is now an overview that links to other files and lists no versions. The
 versions are in the project files, `application/Directory.Build.props`, the `Dockerfile` and the workflows.
+
+**Changed by Matt on 2026-11-28.** The README is two files. `README.md` at the root is about the project: what it is, which platforms it runs on, and where each file is. `application/README.md` is about the application itself: what it does, its HTTP API, its settings and its stack. The root file links to it and does not repeat it.
 
 ## 13. Acceptance for phase 1
 
