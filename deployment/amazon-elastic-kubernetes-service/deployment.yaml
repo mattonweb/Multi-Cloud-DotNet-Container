@@ -1,4 +1,4 @@
-# The application on Amazon EKS: one pod running the published image, unchanged (docs/SDD.md section 23).
+# The application on Amazon EKS: one pod running the published image, unchanged (docs/SDD.md section 22).
 #
 # ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the AWS account's
 # ID, which is its owner's own. Everything that differs from the other platforms is a setting here, never code. It is

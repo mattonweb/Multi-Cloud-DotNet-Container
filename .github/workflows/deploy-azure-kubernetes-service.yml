@@ -216,7 +216,7 @@ jobs:
           # With the gateway's service left at its default, a node passes a request on under its own address, and the
           # application reports that private address as the caller's. deployment/azure-kubernetes-service/gateway.yaml
           # sets the service to keep the caller's address; a private address here means that setting is not in effect
-          # (docs/SDD.md section 21).
+          # (docs/SDD.md section 20).
           private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
           if [ "$remote" = "$address" ] || [[ "$remote" =~ $private_ranges ]]; then
             echo "The reported address is not the caller's; check the gateway service's externalTrafficPolicy." >&2

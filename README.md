@@ -10,19 +10,19 @@ For what the application does, its HTTP API, its settings and the stack it is bu
 
 **The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on AWS Elastic Kubernetes Service (EKS), on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
 
-**All nine deployment phases are complete.**
+**Every platform is complete.**
 
-|Phase|Platform|Status|
-|---|---|---|
-|1|Local development and container execution|Complete|
-|2|Google Cloud Run|Complete|
-|3|Google Kubernetes Engine|Complete|
-|4|AWS ECS on Fargate|Complete|
-|5|Azure Container Apps|Complete|
-|6|Azure App Service|Complete|
-|7|Azure Kubernetes Service|Complete|
-|8|Oracle Kubernetes Engine|Complete|
-|9|AWS Elastic Kubernetes Service|Complete|
+|Platform|Status|
+|---|---|
+|Local development and container execution|Complete|
+|Google Cloud Run|Complete|
+|Google Kubernetes Engine|Complete|
+|AWS ECS on Fargate|Complete|
+|Azure Container Apps|Complete|
+|Azure App Service|Complete|
+|Azure Kubernetes Service|Complete|
+|Oracle Kubernetes Engine|Complete|
+|AWS Elastic Kubernetes Service|Complete|
 
 ## Repository contents
 

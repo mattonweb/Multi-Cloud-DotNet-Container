@@ -1,6 +1,6 @@
 # Install: Amazon EKS
 
-Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deployment/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 23).
+Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deployment/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 22).
 
 ## Before you begin
 
@@ -134,7 +134,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 15).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to AWS EKS** — Copies the published image into ECR, keeping its digest. It then applies the files in `deployment/amazon-elastic-kubernetes-service/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
@@ -154,7 +154,7 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 ## What is different here
 
-- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Amazon's. It is what GKE, AKS and OKE report.
+- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 4: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Amazon's. It is what GKE, AKS and OKE report.
 - **AWS runs the nodes.** In EKS Auto Mode there is no node to create, size or patch: the cluster starts one when a pod needs it, as GKE's Autopilot does. AKS and OKE each needed a node chosen by hand.
 - **The node's size is named in a file.** `deployment/amazon-elastic-kubernetes-service/nodepool.yaml` allows two small sizes, and the cluster is created without AWS's general-purpose pool, which may pick others. A new AWS account on the Free plan may start only a short list of sizes, and both of these are on it.
 - **The cluster makes the load balancer.** On ECS the load balancer, its target group and its listener were three commands. Here the Ingress in `deployment/amazon-elastic-kubernetes-service/ingress.yaml` asks for one, and the cluster creates the same kind of load balancer from it.

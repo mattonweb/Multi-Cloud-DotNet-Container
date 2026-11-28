@@ -2,7 +2,7 @@
 
 Builds and runs the same image as [INSTALL-local-docker.md](INSTALL-local-docker.md), with Podman in place of Docker, and records what differs. Nothing in this repository changes for Podman: the same `Dockerfile`, the same `.dockerignore`, the same code.
 
-**These steps have not been run yet.** They were written on 2026-11-16 from Podman's documentation and from reading this repository's files; Podman was not installed on the machine that wrote them. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
+**These steps have not been run yet.** They were written on 2026-11-16 from Podman's documentation and from reading this repository's files; Podman was not installed on the machine that wrote them. The first run confirms them, and corrects this file and section 13 of [SDD.md](SDD.md) where it differs.
 
 ## The image definition, the image and the container
 

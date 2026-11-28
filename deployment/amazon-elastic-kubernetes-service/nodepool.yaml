@@ -1,4 +1,4 @@
-# The machines the cluster may start for this application (docs/SDD.md section 23, decision D18).
+# The machines the cluster may start for this application (docs/SDD.md section 22, decision D18).
 #
 # The cluster runs in EKS Auto Mode, where AWS starts a node when a pod needs one and removes it when none does. A
 # node pool is the rule that says which machines it may start. The cluster is created without AWS's own

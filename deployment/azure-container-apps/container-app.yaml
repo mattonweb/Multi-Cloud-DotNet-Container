@@ -1,4 +1,4 @@
-# The application on Azure Container Apps: one replica running the published image, unchanged (docs/SDD.md section 19).
+# The application on Azure Container Apps: one replica running the published image, unchanged (docs/SDD.md section 18).
 #
 # ${IMAGE}, ${REGISTRY_SERVER}, ${IDENTITY_ID} and ${ENVIRONMENT_ID} are filled in when the file is applied, with
 # envsubst, because the registry's name is yours and the other three hold the subscription's ID, which stays out of

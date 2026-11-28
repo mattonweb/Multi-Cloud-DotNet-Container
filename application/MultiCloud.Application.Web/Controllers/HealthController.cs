@@ -49,8 +49,8 @@ public sealed class HealthController : ControllerBase
     /// Answers whether this instance should receive traffic.
     /// </summary>
     /// <remarks>
-    /// Phase 1 has no dependencies, so the answer is the host's own state. Future work: a dependency this instance
-    /// cannot serve without is checked here, and only here, never in <see cref="Ping"/>.
+    /// The application has no dependencies, so the answer is the host's own state. Future work: a dependency this
+    /// instance cannot serve without is checked here, and only here, never in <see cref="Ping"/>.
     /// </remarks>
     /// <returns>200 with <c>ready</c> once the host has started; 503 with <c>not ready</c> before that and once it has
     /// begun stopping.</returns>

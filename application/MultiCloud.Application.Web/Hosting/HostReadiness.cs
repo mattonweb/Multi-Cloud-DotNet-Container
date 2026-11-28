@@ -9,9 +9,9 @@ using Microsoft.Extensions.Hosting;
 /// stopping.
 /// </summary>
 /// <remarks>
-/// Phase 1 has no dependency to check, so readiness is the host's own state. Soon after the stop signal the server
-/// stops accepting connections, so the window in which <c>/healthz/ready</c> answers 503 is short; a platform that
-/// needs a longer drain gets it from a platform setting, never from a delay here (docs/SDD.md, decision D5).
+/// The application has no dependency to check, so readiness is the host's own state. Soon after the stop signal the
+/// server stops accepting connections, so the window in which <c>/healthz/ready</c> answers 503 is short; a platform
+/// that needs a longer drain gets it from a platform setting, never from a delay here (docs/SDD.md, decision D5).
 /// </remarks>
 public sealed class HostReadiness
 {

@@ -6,12 +6,12 @@ using MultiCloud.Adapter.Platform.Contracts;
 using MultiCloud.Adapter.Platform.DTOs;
 
 /// <summary>
-/// The platform table in docs/SDD.md section 5, in the order its rows are checked. A new platform is a new row here.
+/// The platform table in docs/SDD.md section 4, in the order its rows are checked. A new platform is a new row here.
 /// </summary>
 /// <remarks>
-/// The variable names were written from memory, not checked against each platform. Phase 1 can prove only the
-/// container row; each cloud phase checks its own row against what the platform actually sets, and corrects this
-/// table and the design together.
+/// The variable names were first written from memory. A local run can prove only the container row; each cloud
+/// deployment checks its own row against what the platform actually sets, and corrects this table and the design
+/// together.
 /// </remarks>
 internal static class PlatformSignatures
 {

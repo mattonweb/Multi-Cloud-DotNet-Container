@@ -1,4 +1,4 @@
-# The application on Oracle Kubernetes Engine: one pod running the published image, unchanged (docs/SDD.md section 22).
+# The application on Oracle Kubernetes Engine: one pod running the published image, unchanged (docs/SDD.md section 21).
 #
 # ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the tenancy's
 # registry namespace, which is its owner's own. Everything that differs from the other platforms is a setting here,

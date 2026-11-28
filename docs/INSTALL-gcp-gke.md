@@ -1,6 +1,6 @@
 # Install: Google Kubernetes Engine
 
-Deploys the published container image, unchanged, to Google Kubernetes Engine (GKE). The deployment uses an Autopilot cluster, the Kubernetes manifests in `deployment/google-kubernetes-engine/`, and a Google Cloud HTTP load balancer ([SDD.md](SDD.md), section 17).
+Deploys the published container image, unchanged, to Google Kubernetes Engine (GKE). The deployment uses an Autopilot cluster, the Kubernetes manifests in `deployment/google-kubernetes-engine/`, and a Google Cloud HTTP load balancer ([SDD.md](SDD.md), section 16).
 
 The deployment can be performed manually or through GitHub Actions. Both methods use the same Kubernetes manifests and deployment steps.
 
@@ -91,7 +91,7 @@ The service answers on plain HTTP at that address. To deploy another image later
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 15).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1111.1`.
 2. **Deploy to Google Kubernetes Engine** — Copies the published image into Artifact Registry, keeping its digest. It then applies the manifests in `deployment/google-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
@@ -112,7 +112,7 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 ## What is different here
 
-- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Google's.
+- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 4: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Google's.
 - **HTTPS is not set up.** Google's load balancer answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
 - **Two proxies' entries in `X-Forwarded-For`.** Google's load balancer appends the caller's address and then its own public address, where Cloud Run's front end appends only the caller's. The first deploy, with the default of trusting one entry, reported the load balancer as the caller; the deployment now sets `ForwardedHeaders__ForwardLimit` to 2 ([SDD.md](SDD.md) decision D11), and the workflow's first run, with image `2026.1111.5`, reported the caller. The scheme is `http`, as the caller used.
 - **The port** is the image's own 8080; nothing sets `PORT`.

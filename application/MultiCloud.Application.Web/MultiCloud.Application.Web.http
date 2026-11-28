@@ -1,4 +1,4 @@
-# One request for every route in docs/SDD.md section 4.1, to send from Visual Studio or Visual Studio Code.
+# One request for every route in docs/SDD.md section 3.1, to send from Visual Studio or Visual Studio Code.
 # Start the application first. Under dotnet run it listens on 5080; the container on 8080, so change @host for it.
 
 @host = http://localhost:5080

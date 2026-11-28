@@ -1,6 +1,6 @@
 # Install: Oracle Kubernetes Engine
 
-Deploys the published container image, unchanged, to Oracle Kubernetes Engine (OKE) on Oracle Cloud. The deployment uses a one-node cluster, the Kubernetes files in `deployment/oracle-kubernetes-engine/`, and an Oracle load balancer that gives the app a public address ([SDD.md](SDD.md), section 22).
+Deploys the published container image, unchanged, to Oracle Kubernetes Engine (OKE) on Oracle Cloud. The deployment uses a one-node cluster, the Kubernetes files in `deployment/oracle-kubernetes-engine/`, and an Oracle load balancer that gives the app a public address ([SDD.md](SDD.md), section 21).
 
 ## Before you begin
 
@@ -146,7 +146,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 15).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to Oracle Kubernetes Engine** — Copies the published image into Oracle's registry, keeping its digest. It then applies the files in `deployment/oracle-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
@@ -166,7 +166,7 @@ The cluster and the registry repository must already exist, as created in the st
 
 ## What is different here
 
-- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Oracle's. It is what GKE and AKS report.
+- **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 4: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Oracle's. It is what GKE and AKS report.
 - **Oracle's simpler container service was not available.** Oracle Container Instances offers one shape in the Chicago region, and a free trial has no cores for it. Kubernetes runs on ordinary virtual machines, which the trial does allow.
 - **The cluster is created in the console, not by a command.** The command-line route needs a network, three subnets, gateways and firewall rules built by hand first. Quick create builds them.
 - **The service is the way in, with no Ingress or Gateway.** Oracle's load balancer can read HTTP itself, so a service with five annotations is enough. `deployment/oracle-kubernetes-engine/service.yaml` asks for the HTTP kind, and with it the application reports the caller's own address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right.
