@@ -74,7 +74,7 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 
 **Six of the eight deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on Azure Container Apps, on Azure App Service, and on Azure Kubernetes Service (AKS). All five cloud deployments work by hand and through GitHub Actions.
 
-AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed. Oracle Cloud is planned next.
+AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed. Oracle Kubernetes Engine is in progress too.
 
 |Phase|Platform|Status|
 |---|---|---|
@@ -85,7 +85,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 |5|Azure Container Apps|Complete|
 |6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Complete|
-|8|Oracle Cloud|Planned|
+|8|Oracle Kubernetes Engine|In progress|
 
 ## Repository contents
 
@@ -103,6 +103,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 - [Azure Container Apps](docs/INSTALL-azure-container-apps.md)
 - [Azure App Service](docs/INSTALL-azure-app-service.md)
 - [Azure Kubernetes Service](docs/INSTALL-azure-aks.md)
+- [Oracle Kubernetes Engine](docs/INSTALL-oracle-oke.md) (written, not yet tested)
 
 ### Source, design, and license
 
@@ -117,6 +118,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 - `deploy/aws-ecs/` — ECS task definition for AWS Fargate.
 - `deploy/azure-container-apps/` — Container app definition for Azure Container Apps.
 - `deploy/aks/` — Kubernetes manifests for Azure Kubernetes Service.
+- `deploy/oke/` — Kubernetes manifests for Oracle Kubernetes Engine.
 - [`.github/workflows/`](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows) — GitHub Actions workflows:
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.
