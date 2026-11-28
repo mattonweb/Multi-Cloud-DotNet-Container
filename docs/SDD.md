@@ -31,13 +31,13 @@ defect in the design, and is raised before it is made.
 | 1 | The solution, the Dockerfile, and `docs/INSTALL-local-docker.md`. Runs with `dotnet run` and with `docker run`. `docs/INSTALL-local-podman.md`, added 2026-11-16, builds and runs the same image with Podman; not run yet (section 14). | This document |
 | 2 | Google Cloud Run, with `docs/INSTALL-gcp-cloud-run.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (section 14); not designed here |
 | 3 | Google Kubernetes Engine, with `docs/INSTALL-gcp-gke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-11 (sections 14, 17) |
-| 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | In progress: designed in section 18 on 2026-11-11; not deployed yet |
+| 4 | AWS ECS on Fargate, with `docs/INSTALL-aws-ecs.md` | Done by hand: deployed and confirmed on 2026-11-28 (sections 14, 18). Its deploy workflow is to come; how it signs in is not decided |
 | 5 | Azure Container Apps, with `docs/INSTALL-azure-container-apps.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 19) |
 | 6 | Azure App Service, running the image as a custom container, with `docs/INSTALL-azure-app-service.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 20) |
 | 7 | Azure Kubernetes Service, with `docs/INSTALL-azure-aks.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-27 (sections 14, 21) |
 | 8 | Oracle Kubernetes Engine, on Oracle Cloud, with `docs/INSTALL-oracle-oke.md` | Done: deployed by hand and by its workflow, and confirmed, on 2026-11-28 (sections 14, 22). The workflow signs in with a stored key (decision D17) |
 
-**The order from here, set by Matt on 2026-11-27:** Azure is finished first, then Oracle Cloud, then AWS (phase 4, which waits on its account). Every platform's resources are left running until all of them are proven, so that one image, from one `Dockerfile`, can be shown on every platform at once. Then everything is torn down together.
+**The order from here, set by Matt on 2026-11-27:** Azure is finished first, then Oracle Cloud, then AWS (phase 4, deployed by hand on 2026-11-28; its workflow is what is left). Every platform's resources are left running until all of them are proven, so that one image, from one `Dockerfile`, can be shown on every platform at once. Then everything is torn down together.
 
 Each later phase adds an install file and whatever platform settings it needs. Each install file is written as
 plain command-line steps a person can follow by hand, and ends with a section recording what was different on that
@@ -621,6 +621,32 @@ turns out different is corrected here in the same change that discovers it.
 - **The registry's namespace, the cluster's identifier and the service's address showed masked** throughout the log.
 - **Not exercised by that run:** copying a tag the registry does not hold, and a rollout to a new image. The next newly published tag exercises both.
 
+**Read from the AWS account, 2026-11-28** (section 18), from Matt's own computer; nothing was created:
+
+- **Finding: AWS CloudShell was still closed 17 days after the account was made.** It answered "Unable to create the environment. Your account verification is in progress. This may take up to two days for new accounts", the answer it gave on 2026-11-11. A support case opened about it had no reply after 11 days.
+- **The rest of the account answers while CloudShell is closed.** The console's ECS and VPC pages loaded, and from the AWS CLI `aws ecs list-clusters` returned an empty list. Whether the account may create a load balancer or start a task was not known then; the steps later the same day showed it may (below).
+- **`aws login` signs in an account made with the "new AWS experience".** AWS's page names root users, IAM users and federation, and does not name the Builder ID this account signs in with. With AWS CLI 2.42.5 on Windows the browser sign-in worked, and `aws sts get-caller-identity` reported an assumed role named `AccountFullAccessRole`.
+- **The account has a default VPC in `us-east-2`.** `aws ec2 describe-vpcs` with the `is-default` filter returned one.
+- **Finding: Git Bash on Windows rewrites a value that starts with `/`.** The AWS CLI received `--log-group-name-prefix /ecs/multi-cloud` as `C:/Program Files/Git/ecs/multi-cloud`. With `MSYS_NO_PATHCONV=1` set it received the value unchanged, so the install file sets it.
+- **The AWS CLI's answers carry no stray carriage return in Git Bash.** A value captured with `$(...)` held only its own characters.
+- **Finding: the AWS CLI installed 27 sets of instructions for AI coding tools, unasked.** About a minute after the first sign-in, folders named for AWS services appeared under `.claude/skills`, `.kiro/skills` and `.agents/skills` in the user's home folder, each beside an empty `.aws-cli-skills.lock`. `aws agent-toolkit list-installed-skills` and `remove-skill` list and remove them.
+
+**Confirmed on AWS ECS, 2026-11-28** (section 18), by Matt running `docs/INSTALL-aws-ecs.md` in Git Bash on Windows:
+
+- **Every step passed on an account AWS had not finished verifying.** The repository, ECS's service-linked role, the task's execution role, both security groups, the load balancer, the target group, the listener, the cluster and the service were each created on the first try, and the task started. CloudShell was still closed.
+- **ECS's service-linked role did not exist before the install step made it.** The step answered with the new role's name, `AWSServiceRoleForECS`. Whether the first cluster would have made it on its own was not tried.
+- **Finding: `docker login` cannot store ECR's password in Docker Desktop's store on Windows.** It answered `Error saving credentials … The stub received bad data`, with `credsStore` set to `desktop`. Pointing `DOCKER_CONFIG` at an empty folder gave the same answer. With a `config.json` in that folder that already held one entry under `auths`, the sign-in succeeded and the password was kept in the file, so the install file makes that folder and deletes it after the copy.
+- **Finding: Ctrl+V damages a paste in Git Bash, and the damaged line still runs in part.** A line pasted after Ctrl+V arrived with `^[[200~` in front. Bash refused the line as a command, but had already run the part inside `$( )`: a security group was created and its identifier was not saved. `bind 'set enable-bracketed-paste off'` stopped the markers for that window.
+- **`docker buildx imagetools create` copies into ECR from Windows with the digest unchanged.** The copy took 19 seconds, and ECR reported `sha256:90565c38…`, the digest the publish run reported.
+- **`--cli-input-yaml file://task-definition.tmp` reads a file named without a folder**, and `envsubst` in Git Bash filled in both values. The task definition registered as `multi-cloud`, revision 1.
+- **Row 2 of the platform table holds.** The task answered "AWS ECS", `aws`, `aws_ecs` and `us-east-2`, with no service, revision or instance, so Fargate sets `ECS_CONTAINER_METADATA_URI_V4` and `AWS_REGION`.
+- **The load balancer answered as soon as the service was steady.** The install file's wait for the address printed no waiting line.
+- **Forwarded headers are trusted behind the load balancer with the default limit of 1.** The application reported the scheme `http`, the load balancer's name as the host, and a public address as the caller's, where the load balancer's own addresses in the default VPC start `172.31`.
+- **The load balancer passes every verb and the application's own errors through.** HEAD answered 200, OPTIONS 204, POST 201, PUT and PATCH 200, DELETE 204 and then 404, and an invalid POST 400; the two routes that fail on purpose answered 500 and 403.
+- **CloudWatch Logs holds each line whole.** `aws logs tail` printed every line as the one JSON object the application wrote, with `severity` `ERROR` for the 500's two lines, `WARNING` for the 403's refusal, and `cloud.provider`, `cloud.platform` and `cloud.region` on each. `host.name` was the task's private name, such as `ip-172-31-9-129`. Searching by a field in CloudWatch itself was not tried.
+- **A task ECS replaces stops politely.** After `aws ecs update-service --force-new-deployment`, the new task wrote `Started` 0, and 101 seconds later the old one wrote `Stopping` 9 and ended.
+- **Not done yet:** the deploy workflow, and a deploy of a second image tag by hand.
+
 **Still to confirm:**
 
 - That Podman builds and runs the image with no change to the `Dockerfile`, the `.dockerignore` or the code
@@ -628,23 +654,11 @@ turns out different is corrected here in the same change that discovers it.
   particular: that `USER $APP_UID`, a variable the base image sets, resolves in Podman's builder as it does in
   Docker's; that the container's user is still uid 1654; that the short image name runs although Podman stores it as
   `localhost/…`; and which remote address the application sees, where Docker's is its network gateway.
-- Row 2 of the platform table, in phase 4. AWS documents that ECS sets `ECS_CONTAINER_METADATA_URI_V4` on Fargate
-  platform 1.4.0 and later, and `AWS_REGION` for every task; neither has been seen in a running task yet.
-- That forwarded headers are trusted behind the Application Load Balancer with the default limit of 1. AWS documents
-  that the load balancer appends the caller's address to `X-Forwarded-For` by default
-  (`routing.http.xff_header_processing.mode` is `append`), which is one entry.
-- That a task ECS replaces writes its `Stopping` heartbeat: ECS waits for the load balancer to drain the task, then
-  sends the stop signal and waits 30 seconds (section 18).
-- What CloudWatch Logs makes of decision D8's `severity` and `message`. CloudWatch has no severity of its own; the
-  JSON line is expected to arrive whole and be searchable by its fields.
-- That AWS CloudShell can copy an image by digest: it has Docker, but whether it has the buildx plugin that
-  `docker buildx imagetools create` needs is not documented. The install file adds a pinned one if not.
-- That a new AWS account creates ECS's service-linked role on its own. Reports say the first cluster in an account
-  can fail without it, so the install file creates it first.
-- That the account, made with AWS's "new AWS experience", has a default VPC in `us-east-2`. AWS documents
-  "preconfigured defaults" but does not list them.
+- That CloudWatch Logs can search the application's lines by their JSON fields, such as `severity` (decision D8). The lines arrive whole (confirmed above); a search by field has not been run.
+- That `docs/INSTALL-aws-ecs.md` deploys a second image tag as written: the Build steps with the new tag, Run step 1 again, then the `update-service` line. The first deploy and a forced replacement of the same image are confirmed above. The fifth command under "Every terminal session", which a new terminal needs after the setup, has not run either.
+- That `docs/INSTALL-aws-ecs.md` works on macOS and Linux. It has run only in Git Bash on Windows.
 - How Deploy to AWS ECS signs in. The new experience's managed policies deny `iam:*Provider*` on both its Free and
-  Paid plans, which blocks the OpenID Connect provider that keyless sign-in with GitHub's token needs (section 18).
+  Paid plans, which blocks the OpenID Connect provider that keyless sign-in with GitHub's token needs (section 18). That was read from AWS's pages on 2026-11-11. On 2026-11-28 the account listed no such provider, and `aws iam simulate-principal-policy` answered `allowed` for `iam:CreateOpenIDConnectProvider` on the role the account signs in as. A simulation reads the role's own policies and not a limit set outside them, so the two readings disagree until the command itself is tried.
 - OpenTelemetry's Azure values, `azure` and `azure.container_apps`, read from the semantic conventions page on 2026-11-27. They are written with a dot, where Google's and AWS's use an underscore, and are marked development like the other cloud values.
 - How long Container Apps waits after the stop signal. The application's 8-second shutdown fit inside it, since the `Stopping` line was written; Microsoft's page of the file's properties does not list a setting for it, so the file sets none.
 - That Deploy to Azure Container Apps imports a tag the registry does not yet hold, and waits while a new revision takes over. Its only passing run found the tag already copied and the app already running it.
@@ -677,7 +691,7 @@ that finds it.
 | D9 | GitHub Actions, started only by hand: one workflow publishes the image once to GitHub Container Registry; one workflow per cloud copies it, digest unchanged, into that cloud's registry and deploys it. Each cloud's workflow follows its manual steps | Sections 2, 16 |
 | D10 | Phase 3 runs on a GKE Autopilot cluster, behind Google's HTTP load balancer from an Ingress, from plain manifests in `deploy/gke/`. GKE comes before AWS: Google Cloud is finished first | Sections 2, 17 |
 | D11 | How many entries of `X-Forwarded-For` to trust is the setting `ForwardedHeaders:ForwardLimit`, default 1, read by `Program.cs` like every other setting; GKE's deployment sets 2. A setting, not detection: the entries left of the platform's own are whatever the caller sent, so counting them cannot tell a proxy from a forgery. Decided after the first GKE deploy | Sections 4.4, 9, 17 |
-| D12 | Phase 4 runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deploy/aws-ecs/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written | Sections 2, 18 |
+| D12 | Phase 4 runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deploy/aws-ecs/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written. Changed on 2026-11-28: the manual steps run in a bash terminal on one's own computer, signed in with `aws login`, because CloudShell was still closed to the account 17 days after it was made | Sections 2, 18 |
 | D13 | Azure comes next, on three platforms in this order: Container Apps (phase 5), App Service (phase 6) and Azure Kubernetes Service (phase 7). All three run the image copied from `ghcr.io` into one Azure Container Registry, as the other clouds copy it into theirs. Still the recommendation, not yet confirmed by Matt: the `centralus` region, and one Container Apps replica held so the heartbeat never stops | Sections 2, 19 |
 | D14 | Phase 6 runs on App Service on Linux, in the resource group and registry phase 5 made, pulling as the same identity. Its settings are options on commands, as on Cloud Run, with no file in `deploy/`, and the stop limit is raised from 5 seconds to 30. Decided by Matt on 2026-11-27, taking the recommendations. Changed by Matt the same day, when the free trial refused the Basic (B1) plan in `centralus` for lack of quota: the plan is on the Free tier, F1, in `westus3`, the first region that allowed one. The Free tier has no Always On, so that setting is dropped | Sections 2, 20 |
 | D15 | Phase 7 runs on an AKS cluster with one 4-core node, on the free tier of the control plane, in `centralus`, pulling from phase 5's registry. The way in is a Gateway and a route from the Gateway API, in `deploy/aks/`, not an Ingress as on GKE: Microsoft supports its Ingress controller only through November 2026. AKS Automatic, the match for GKE's Autopilot, is not used. Decided by Matt on 2026-11-27, taking the recommendations, with one change: the cluster is not deleted when the phase is confirmed. It stays, like every other platform's resources, until all the clouds are proven, and then everything is torn down together | Sections 2, 21 |
@@ -695,7 +709,7 @@ deploy workflow once its manual steps have been run and pass.
 | Publish image | `.github/workflows/publish-image.yml` | Builds and unit-tests the solution through Signalbox's reusable pull request checks, pinned to a version tag; builds the image once for `linux/amd64`; pushes it to GitHub Container Registry as `ghcr.io/<owner>/multi-cloud-dotnet-container:<tag>`. Needs no cloud credential |
 | Deploy to Google Cloud Run | `.github/workflows/deploy-gcp-cloud-run.yml` | Takes a published tag, or, left blank, the newest tag on `ghcr.io`; signs in to Google through Workload Identity Federation; copies the image into Artifact Registry and checks the digest is unchanged; deploys that digest to the existing service; checks the new revision answers |
 | Deploy to Google Kubernetes Engine | `.github/workflows/deploy-gcp-gke.yml` | The same first three steps, with the same service account; then applies `deploy/gke/` with the image's digest, waits for the rollout, checks every new pod runs that digest, and checks through the load balancer that a new pod answers `up`, reports "Kubernetes", and reports the caller's address rather than the load balancer's. The cluster must already exist |
-| Deploy to AWS ECS | to come, once phase 4's manual steps pass | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
+| Deploy to AWS ECS | to come: phase 4's manual steps passed on 2026-11-28, and how it signs in is not decided | The same shape: sign in to AWS without a stored key if the account allows it (section 18); copy into ECR by digest; register the task definition with that digest and update the service; check through the load balancer |
 | Deploy to Azure Container Apps | `.github/workflows/deploy-azure-container-apps.yml` | Takes a published tag, or the newest; signs in to Azure as a managed identity that trusts GitHub's token (section 19); has Azure Container Registry import the image and checks the digest is unchanged; gives that digest to the existing app as a new revision; waits until that revision answers, names Azure, and reports `https`. The app must already exist |
 | Deploy to Azure App Service | `.github/workflows/deploy-azure-app-service.yml` | The same shape, signing in as the same managed identity: import the image into Azure Container Registry and check the digest; give that digest to the existing web app, unless it already runs it; wait for a container with a new session to answer, name App Service, and report `https`. App Service has no revision to name, so the session tells a new container from the old. The web app must already exist |
 | Deploy to Azure Kubernetes Service | `.github/workflows/deploy-azure-aks.yml` | The shape of Deploy to Google Kubernetes Engine, signing in as Azure's managed identity: import the image into Azure Container Registry and check the digest; fetch the cluster's credentials; apply `deploy/aks/` with that digest; wait for the rollout and check every new pod runs that digest; check through the gateway that a new pod answers `up`, reports "Kubernetes", and reports a caller's address that is not a private one. The cluster must already exist |
@@ -774,8 +788,7 @@ those steps pass (section 16). Each choice keeps AWS comparable with the two Goo
   is 60, and nothing else is set.
 - **Logs go to CloudWatch Logs**, one group, `/ecs/multi-cloud`, kept for 7 days.
 - **The task runs as the image's non-root user with every Linux capability dropped**, as on GKE.
-- **The manual steps run in AWS CloudShell**, the console's own terminal, with plain AWS CLI commands, as Google Cloud
-  Shell ran Google's. Infrastructure as code, if it comes, comes later (section 2).
+- **The manual steps run in a bash terminal on one's own computer**, with plain AWS CLI commands, signed in with `aws login`, which stores no long-lived key. The first design ran them in AWS CloudShell, the console's own terminal, as Google Cloud Shell ran Google's; CloudShell stays closed until AWS has verified a new account, and on 2026-11-28 it was still closed 17 days after this one was made (section 14). On Windows the terminal is Git Bash, and Docker Desktop does the image copy. Infrastructure as code, if it comes, comes later (section 2).
 - **The account is a "new AWS experience" account**, the kind AWS now offers first. A Builder ID signs in instead of
   a root user, the region is fixed at `us-east-2` (chosen by AWS from the account's address, and the design's choice
   anyway), and AWS-managed policies limit what the account may do. Every service these steps use is on its Free Tier
@@ -786,7 +799,7 @@ those steps pass (section 16). Each choice keeps AWS comparable with the two Goo
   "activate advanced features" appears to lift it. A stored access key would work but breaks the rule that no cloud
   key is stored anywhere (section 16). Matt decides when the workflow is written, after the manual steps pass.
 - **Row 2 of the platform table** applies: "AWS ECS", `aws`, `aws_ecs`, and the region from `AWS_REGION`, with no
-  service, revision or instance. Which variables Fargate really sets is confirmed on the first deploy (section 14).
+  service, revision or instance. The first deploy, on 2026-11-28, confirmed it (section 14).
 
 ## 19. Phase 5: Azure Container Apps
 

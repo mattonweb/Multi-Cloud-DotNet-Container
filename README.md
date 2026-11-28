@@ -72,16 +72,16 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ---
 ## Project status
 
-**Seven of the eight deployment phases are complete.** The same container image runs locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
+**The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand. Every one except AWS also deploys through GitHub Actions.
 
-AWS ECS on Fargate is in progress. Its deployment design and manual installation guide are written, but deployment has not yet been completed.
+AWS ECS on Fargate is deployed by hand from its installation guide. Its GitHub Actions workflow is not written yet.
 
 |Phase|Platform|Status|
 |---|---|---|
 |1|Local development and container execution|Complete|
 |2|Google Cloud Run|Complete|
 |3|Google Kubernetes Engine|Complete|
-|4|AWS ECS on Fargate|In progress|
+|4|AWS ECS on Fargate|Deployed by hand; workflow to come|
 |5|Azure Container Apps|Complete|
 |6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Complete|
@@ -99,7 +99,7 @@ AWS ECS on Fargate is in progress. Its deployment design and manual installation
 - [Local development with Podman](docs/INSTALL-local-podman.md) (written, not yet tested)
 - [Google Cloud Run](docs/INSTALL-gcp-cloud-run.md)
 - [Google Kubernetes Engine](docs/INSTALL-gcp-gke.md)
-- [AWS ECS on Fargate](docs/INSTALL-aws-ecs.md) (deployment not yet tested)
+- [AWS ECS on Fargate](docs/INSTALL-aws-ecs.md)
 - [Azure Container Apps](docs/INSTALL-azure-container-apps.md)
 - [Azure App Service](docs/INSTALL-azure-app-service.md)
 - [Azure Kubernetes Service](docs/INSTALL-azure-aks.md)
