@@ -26,7 +26,7 @@ containerDefinitions:
       - containerPort: 8080
         protocol: tcp
     # No ForwardedHeaders__ForwardLimit: the load balancer appends one entry to X-Forwarded-For, the caller's address,
-    # so the default of 1 applies (docs/SDD.md, decision D11).
+    # so the default of 1 applies (DECISIONS.md, D11).
     environment:
       - name: Heartbeat__WaitInSeconds
         value: "60"

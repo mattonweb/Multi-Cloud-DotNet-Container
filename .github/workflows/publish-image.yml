@@ -1,6 +1,6 @@
 # Publish image: build and test the solution, build the container image ONCE, and publish it to GitHub Container
 # Registry under a release-style tag. Every deploy workflow copies this one image, by digest, into its own cloud's
-# registry, so every cloud runs the same bytes (docs/SDD.md section 15, decision D9).
+# registry, so every cloud runs the same bytes (docs/SDD.md section 15; DECISIONS.md, D9).
 #
 # Started only by hand (workflow_dispatch). It needs no cloud credential: only the run's own GITHUB_TOKEN, to push
 # to ghcr.io. The tag is <YYYY.MMdd>.<run number>, the scheme of Signalbox's reusable build release.

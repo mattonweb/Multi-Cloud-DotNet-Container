@@ -47,6 +47,7 @@ For what the application does, its HTTP API, its settings and the stack it is bu
 
 - [`application/`](application/) — The .NET solution: the web application, two adapters, the heartbeat, and the unit tests. Its [README](application/README.md) covers the HTTP API, the settings and the stack.
 - [Solution design](docs/SDD.md) — What was built, and why.
+- [Decisions](DECISIONS.md) — The choices that shape this repository, and the reason for each.
 - [LICENSE](LICENSE) — MIT.
 
 ### Container and deployment assets

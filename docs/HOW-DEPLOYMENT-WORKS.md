@@ -95,7 +95,7 @@ The deploy workflows do not set a platform up. Each one expects the registry, th
 
 ## Why each platform is done by hand first
 
-A deploy workflow is the install guide's steps, automated. A platform gets its workflow only after its steps have been run by hand and found to work ([SDD.md](SDD.md), decision D9). When a workflow fails, there are two things that could be wrong: the steps, or the automation. Running the steps by hand first rules out the first one.
+A deploy workflow is the install guide's steps, automated. A platform gets its workflow only after its steps have been run by hand and found to work ([DECISIONS.md](../DECISIONS.md), D9). When a workflow fails, there are two things that could be wrong: the steps, or the automation. Running the steps by hand first rules out the first one.
 
 ## Why the settings are not inside the image
 

@@ -214,7 +214,7 @@ jobs:
           fi
           # Google's load balancer appends the caller's address and then its own to X-Forwarded-For, and connects
           # from 35.191.0.0/16 or 130.211.0.0/22. Either address here means ForwardedHeaders__ForwardLimit is not
-          # trusting both entries (docs/SDD.md, decision D11).
+          # trusting both entries (DECISIONS.md, D11).
           google_ranges='^(35\.191\.|130\.211\.[0-3]\.)'
           if [ "$remote" = "$address" ] || [[ "$remote" =~ $google_ranges ]]; then
             echo "The reported address is the load balancer's; check ForwardedHeaders__ForwardLimit." >&2

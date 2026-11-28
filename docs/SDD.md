@@ -176,11 +176,9 @@ One JSON document, `application/json`, that says where the application thinks it
 - **Nothing that needs shared state between instances:** no cookies, no anti-forgery tokens, no session state, no
   data protection keys.
 
-> **No views, and so no data protection key (decisions D6 and D7, section 14).** The first container run found that
-> MVC's views register ASP.NET Core data protection, and that the host then created a key at startup that nothing
-> used: it was written to `/home/app/.aspnet/DataProtection-Keys`, with two warnings that broke acceptance check 8.
-> Quieting them in configuration (D6) was decided, then withdrawn the same day when the views went (D7): MVC without
-> views registers no anti-forgery and no data protection, and the container writes no key and logs no warning.
+> **No views, and so no data protection key (decision D7).** MVC's views register ASP.NET Core data protection, and
+> the host then creates a key at startup that nothing uses, with two warnings in the log. MVC without views
+> registers no anti-forgery and no data protection, so the container writes no key and logs no warning.
 
 ## 4. Platform detection (`MultiCloud.Adapter.Platform`)
 
@@ -723,32 +721,7 @@ turns out different is corrected here in the same change that discovers it.
 
 ## 14. Decisions
 
-Decided by Matt: on 2026-11-10, D1 to D5 taking the recommendations from the first review of this design, and D6 and
-D7 after the first container run; on 2026-11-11, D8 after the first Cloud Run deploy, D9 when the first workflows
-were written, D10 for Google Kubernetes Engine, D11 after the first GKE deploy, and D12 for AWS ECS; on 2026-11-27, D13 for Azure, D14 for App Service and D15 for Azure Kubernetes Service; on 2026-11-28, D16 for Oracle Kubernetes Engine, D17 for its workflow, and D18 for Amazon EKS, taking the recommendations. Each one is provisional: the
-cloud deployments run the image for real, and a decision that does not survive that is changed here in the same change
-that finds it.
-
-| # | Decision | Applied in |
-|---|---|---|
-| D1 | Five projects, not three: the platform Adapter and the heartbeat Orchestrator are their own projects | Section 2 |
-| D2 | The session type lives in the Application. The heartbeat receives only the session's start time and references no other project in the solution | Sections 2, 5, 6 |
-| D3 | `cloud.provider` and `cloud.platform` hold OpenTelemetry's well-known values, or are absent. The platform name for people appears in the root route's JSON and in `X-Platform` | Sections 4, 6 |
-| D4 | `service.version` carries no commit suffix, so `dotnet run` and the image report the same version | Section 6 |
-| D5 | `/healthz/ready` answers 503 once stopping begins, and no delay is added in code; a longer drain is a platform setting, decided per platform | Section 3.3 |
-| D6 | Withdrawn by D7. The data protection log category was to be set to `Error` in `appsettings.json`, to quiet the two startup warnings of a key nothing used; without views no key is created | Section 3.4 |
-| D7 | No views: the application is a JSON API and returns no HTML page. `GET /` answers JSON; MVC is registered without views, which also removes data protection | Sections 3, 3.2, 3.4 |
-| D8 | Every log line carries `severity` and `message`: one Serilog.Expressions template, in code so it is tested, named by configuration and used by the bootstrap logger. Decided after the first Cloud Run deploy | Section 6 |
-| D9 | GitHub Actions, started only by hand: one workflow publishes the image once to GitHub Container Registry; one workflow per cloud copies it, digest unchanged, into that cloud's registry and deploys it. Each cloud's workflow follows its manual steps | Section 15 |
-| D10 | The image runs on a GKE Autopilot cluster, behind Google's HTTP load balancer from an Ingress, from plain manifests in `deployment/google-kubernetes-engine/`. GKE comes before AWS: Google Cloud is finished first | Section 16 |
-| D11 | How many entries of `X-Forwarded-For` to trust is the setting `ForwardedHeaders:ForwardLimit`, default 1, read by `Program.cs` like every other setting; GKE's deployment sets 2. A setting, not detection: the entries left of the platform's own are whatever the caller sent, so counting them cannot tell a proxy from a forgery. Decided after the first GKE deploy | Sections 3.4, 8, 16 |
-| D12 | The image runs on ECS on Fargate in `us-east-2`, one task behind an Application Load Balancer, in the default VPC's public subnets, from a task definition in `deployment/amazon-elastic-container-service/`. The image is copied by digest into ECR; the manual steps run in AWS CloudShell. The deploy workflow was to sign in with GitHub's own token, trusted by an IAM role; the account's "new AWS experience" denies the identity provider that needs, so its sign-in is decided when it is written. Changed on 2026-11-28: the manual steps run in a bash terminal on one's own computer, signed in with `aws login`, because CloudShell was still closed to the account 17 days after it was made | Section 17 |
-| D13 | Azure comes next, on three platforms in this order: Container Apps, App Service and Azure Kubernetes Service. All three run the image copied from `ghcr.io` into one Azure Container Registry, as the other clouds copy it into theirs. Still the recommendation, not yet confirmed by Matt: the `centralus` region, and one Container Apps replica held so the heartbeat never stops | Section 18 |
-| D14 | The image runs on App Service on Linux, in the resource group and registry the Container Apps deployment made, pulling as the same identity. Its settings are options on commands, as on Cloud Run, with no file in `deployment/`, and the stop limit is raised from 5 seconds to 30. Decided by Matt on 2026-11-27, taking the recommendations. Changed by Matt the same day, when the free trial refused the Basic (B1) plan in `centralus` for lack of quota: the plan is on the Free tier, F1, in `westus3`, the first region that allowed one. The Free tier has no Always On, so that setting is dropped | Section 19 |
-| D15 | The image runs on an AKS cluster with one 4-core node, on the free tier of the control plane, in `centralus`, pulling from the Container Apps deployment's registry. The way in is a Gateway and a route from the Gateway API, in `deployment/azure-kubernetes-service/`, not an Ingress as on GKE: Microsoft supports its Ingress controller only through November 2026. AKS Automatic, the match for GKE's Autopilot, is not used. Decided by Matt on 2026-11-27, taking the recommendations, with one change: the cluster is not deleted when it is confirmed. It stays, like every other platform's resources, until all the clouds are proven, and then everything is torn down together | Section 20 |
-| D16 | The image runs on Oracle Kubernetes Engine in `us-chicago-1`: a basic cluster with one AMD node, created with the console's Quick create, the one step in any install file that is not a command. Oracle Container Instances, the simpler service, was the first choice and is not available: it offers one shape in that region, and the free trial has no cores for it. The way in is a service of type LoadBalancer that asks Oracle's load balancer to read HTTP, with no Ingress or Gateway. The image is copied from `ghcr.io` into Oracle's registry, in a public repository, as the other clouds copy it into theirs. Recommended on 2026-11-28, and built that way by Matt the same day | Section 21 |
-| D17 | Oracle gets a deploy workflow, and it signs in with a stored key: the one exception to the rule that no cloud key is stored anywhere. Matt wants a passing run as evidence that Oracle deploys automatically, as Google and Azure do. Oracle's keyless route needs an identity domain, two applications and a trust, on a page that does not name GitHub, and still leaves a client secret in GitHub. The key belongs to a user made for the workflow, `github-deployer`, which may use clusters and manage registry repositories and nothing else; the key, the user and the account are all deleted within the week. Decided by Matt on 2026-11-28, taking the recommendation | Sections 15, 21 |
-| D18 | The image runs on Amazon EKS in `us-east-2`, in the default VPC's two public subnets that the ECS deployment uses, pulling from the ECS deployment's ECR repository. Three choices, each recommended and then decided by Matt on 2026-11-28, before anything ran. The nodes: EKS Auto Mode, where AWS starts and patches them, with one node pool of our own in `deployment/amazon-elastic-kubernetes-service/` that names two small sizes; a managed node group and Fargate profiles were the alternatives. The way in: an Ingress, which Auto Mode turns into an Application Load Balancer, the kind the ECS deployment makes by hand; a service of type LoadBalancer was the alternative. The workflow: the role `github-deployer` from the ECS deployment, given leave to look the cluster up and an access entry that makes it the cluster's administrator. Matt added this platform on 2026-11-28 | Section 22 |
+The decisions are in [DECISIONS.md](../DECISIONS.md), at the top of the repository. Each one keeps the identifier this document uses for it, such as D11.
 
 ## 15. Workflows
 

@@ -6,7 +6,7 @@ using Serilog.Templates;
 
 /// <summary>
 /// The one shape of a log line, in every environment: one JSON object per line, with the level as a <c>severity</c> a
-/// log system can read (docs/SDD.md, decision D8).
+/// log system can read (DECISIONS.md, D8).
 /// </summary>
 /// <remarks>
 /// <para>

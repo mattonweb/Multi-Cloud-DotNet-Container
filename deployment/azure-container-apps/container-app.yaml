@@ -35,7 +35,7 @@ properties:
           cpu: 0.25
           memory: 0.5Gi
         # No ForwardedHeaders__ForwardLimit: the ingress supplies one entry of X-Forwarded-For, the caller's address,
-        # so the default of 1 applies (docs/SDD.md, decision D11).
+        # so the default of 1 applies (DECISIONS.md, D11).
         env:
           - name: Heartbeat__WaitInSeconds
             value: "60"
@@ -58,7 +58,7 @@ properties:
               path: /healthz/ready
               port: 8080
             periodSeconds: 5
-    # One replica, always: the app never scales to zero, so the heartbeat never stops (docs/SDD.md, decision D13).
+    # One replica, always: the app never scales to zero, so the heartbeat never stops (DECISIONS.md, D13).
     scale:
       minReplicas: 1
       maxReplicas: 1

@@ -17,8 +17,8 @@ using MultiCloud.Application.Web.DTOs;
 /// </summary>
 /// <remarks>
 /// The addresses follow GKE, where Google's HTTP load balancer connects from one of its own addresses and sends
-/// <c>X-Forwarded-For</c> with the caller's address, then the load balancer's public address (docs/SDD.md, decision
-/// D11). All are documentation addresses or Google's published load balancer ranges, none anyone's own.
+/// <c>X-Forwarded-For</c> with the caller's address, then the load balancer's public address (DECISIONS.md, D11).
+/// All are documentation addresses or Google's published load balancer ranges, none anyone's own.
 /// </remarks>
 [TestClass]
 public sealed class ForwardLimitTests

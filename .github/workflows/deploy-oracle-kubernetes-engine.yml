@@ -6,7 +6,7 @@
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead.
 #
-# THIS IS THE ONE DEPLOY WORKFLOW THAT USES A STORED KEY (docs/SDD.md, decision D17). The Google and Azure workflows
+# THIS IS THE ONE DEPLOY WORKFLOW THAT USES A STORED KEY (DECISIONS.md, D17). The Google and Azure workflows
 # sign in with GitHub's own short-lived token. Oracle's way of doing that needs an identity domain, two applications
 # and a trust, and Oracle's page does not name GitHub. So this workflow signs in as an Oracle user made for it,
 # github-deployer, with that user's API signing key and registry auth token held as repository secrets. The user

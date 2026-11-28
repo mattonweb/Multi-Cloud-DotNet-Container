@@ -159,7 +159,7 @@ public static class Program
         services.Configure<HostOptions>(options => options.ShutdownTimeout = shutdownTimeout);
 
         // ASPNETCORE_FORWARDEDHEADERS_ENABLED, which the image sets, switches forwarded headers on; this says how many
-        // proxies' entries in X-Forwarded-For to trust, which only the platform can know (docs/SDD.md, decision D11).
+        // proxies' entries in X-Forwarded-For to trust, which only the platform can know (DECISIONS.md, D11).
         ForwardLimit forwardLimit = settings.ReadForwardLimit();
         services.Configure<ForwardedHeadersOptions>(options => options.ForwardLimit = forwardLimit.Value);
     }
@@ -171,7 +171,7 @@ public static class Program
     /// <param name="services">The application's service collection.</param>
     /// <param name="session">This run of the application.</param>
     /// <remarks>
-    /// The application is a JSON API and returns no HTML page (docs/SDD.md, decision D7). Without views, MVC registers
+    /// The application is a JSON API and returns no HTML page (DECISIONS.md, D7). Without views, MVC registers
     /// no anti-forgery and no data protection, so no key is created at startup.
     /// </remarks>
     private static void AddWeb(IServiceCollection services, ApplicationSession session)
@@ -293,7 +293,7 @@ public static class Program
     }
 
     /// <summary>
-    /// Reads the version the project file sets, with no source control suffix (docs/SDD.md, decision D4), and the
+    /// Reads the version the project file sets, with no source control suffix (DECISIONS.md, D4), and the
     /// machine's name.
     /// </summary>
     /// <returns>What the application is and where it runs.</returns>

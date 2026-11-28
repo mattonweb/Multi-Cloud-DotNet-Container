@@ -7,7 +7,7 @@ using System;
 /// </summary>
 /// <remarks>
 /// The session's identifier and the platform are on every log line already, through the host's logging, so the
-/// heartbeat needs only the moment the session started (docs/SDD.md, decision D2).
+/// heartbeat needs only the moment the session started (DECISIONS.md, D2).
 /// </remarks>
 public sealed record HeartbeatOptions
 {

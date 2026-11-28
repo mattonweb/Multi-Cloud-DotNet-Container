@@ -6,7 +6,7 @@
     <!--
       The version every log line and the home page report. The SDK would append the source control commit to it, and
       the image is built without .git, so dotnet run and the image would disagree; the suffix is off so they report
-      the same version (docs/SDD.md, decision D4).
+      the same version (DECISIONS.md, D4).
     -->
     <Version>0.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-    <!-- The JSON template every log line is written with, severity included (docs/SDD.md, decision D8). -->
+    <!-- The JSON template every log line is written with, severity included (DECISIONS.md, D8). -->
     <PackageReference Include="Serilog.Expressions" Version="5.0.0" />
   </ItemGroup>
 

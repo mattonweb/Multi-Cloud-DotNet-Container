@@ -1,7 +1,7 @@
 # The way in from the internet on OKE: a service of type LoadBalancer, which Oracle turns into a load balancer with a
-# public address (docs/SDD.md section 21, decision D16). It is the proxy in front of the container, as the Ingress is
-# on GKE and the Gateway is on AKS. Oracle needs no Ingress or Gateway for this: its load balancer can read HTTP
-# itself. Plain HTTP on a public IP; HTTPS would need a domain and a certificate.
+# public address (docs/SDD.md section 21; DECISIONS.md, D16). It is the proxy in front of the container, as the
+# Ingress is on GKE and the Gateway is on AKS. Oracle needs no Ingress or Gateway for this: its load balancer can read
+# HTTP itself. Plain HTTP on a public IP; HTTPS would need a domain and a certificate.
 apiVersion: v1
 kind: Service
 metadata:
