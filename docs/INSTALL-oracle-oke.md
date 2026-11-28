@@ -2,8 +2,6 @@
 
 Deploys the published container image, unchanged, to Oracle Kubernetes Engine (OKE) on Oracle Cloud. The deployment uses a one-node cluster, the Kubernetes files in `deploy/oke/`, and an Oracle load balancer that gives the app a public address ([SDD.md](SDD.md), section 22).
 
-**These steps have not been run yet.** They were written on 2026-11-28 from Oracle's documentation. The first run confirms them, and corrects this file and section 14 of [SDD.md](SDD.md) where it differs.
-
 ## Before you begin
 
 These instructions use two placeholders:
@@ -46,11 +44,11 @@ Cloud Shell disconnects after an hour without use. Nothing in Oracle Cloud is lo
    | Node type | Managed |
    | Kubernetes worker nodes | Private workers |
    | Node shape | An AMD or Intel flexible shape your account has cores for, such as `VM.Standard.E5.Flex`, with 1 OCPU and 8 GB of memory |
-   | Node count | 1 |
+   | Node count | 1. The form offers 3; each node is billed by the hour |
 
-   On the review page, choose **Create a Basic cluster**; the console offers the enhanced kind first, which costs more. Creating the cluster takes about ten minutes.
+   On the review page, choose **Create a Basic cluster**; the console offers the enhanced kind first, which costs more. Creating the cluster takes about ten minutes, and the node a few minutes more.
 
-2. **Point `kubectl` at the cluster.** Expect one node with status `Ready`.
+2. **Point `kubectl` at the cluster.** Wait until the console shows the cluster as **Active**: until then, this command answers that the cluster "has been deleted", which only means it is not ready yet. Expect one node with status `Ready`; if there is none yet, wait a few minutes and run `kubectl get nodes` again.
 
    ```bash
    CLUSTER_ID=$(oci ce cluster list --compartment-id $OCI_TENANCY --name multi-cloud --lifecycle-state ACTIVE --query 'data[0].id' --raw-output) && oci ce cluster create-kubeconfig --cluster-id $CLUSTER_ID --file $HOME/.kube/config --region $OCI_REGION --token-version 2.0.0 --kube-endpoint PUBLIC_ENDPOINT && kubectl get nodes
@@ -80,22 +78,34 @@ Nothing is built here. OKE runs a copy of the image **Publish image** pushed to 
 
    `ord.ocir.io` is the registry for the Chicago region. In another region, use that region's registry address.
 
-2. **Sign in to the registry.** The user name is your tenancy's namespace, a slash, and `<your-username>`. It asks for a password: paste `<your-auth-token>`.
+2. **Put the auth token in a variable.** It asks for the token: paste `<your-auth-token>` and press Enter. Nothing is shown as you paste, and the token is not saved in the shell's history.
 
    ```bash
-   skopeo login ord.ocir.io --username "$(oci os ns get --query data --raw-output)/<your-username>"
+   read -s -p "Auth token: " TOKEN; echo
    ```
 
-3. **Copy the image**, registry to registry. `skopeo` copies the image without running it, so it does not matter that Cloud Shell's processor differs from the image's.
+3. **Tell `skopeo` where to look for a saved sign-in.** Cloud Shell does not let `skopeo` read its usual sign-in file, and without this every `skopeo` command fails with `permission denied`. Nothing is written to the file named here.
 
    ```bash
-   skopeo copy --preserve-digests docker://ghcr.io/mattonweb/multi-cloud-dotnet-container:$TAG docker://$REGISTRY/multi-cloud-dotnet-container:$TAG
+   export REGISTRY_AUTH_FILE=/tmp/skopeo-auth.json
    ```
 
-4. **Name the image by its digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag.
+4. **Copy the image**, registry to registry. `skopeo` copies the image without running it, so it does not matter that Cloud Shell's processor differs from the image's. The user name is your tenancy's namespace, a slash, and `<your-username>`.
+
+   ```bash
+   skopeo copy --preserve-digests --dest-creds "$(oci os ns get --query data --raw-output)/<your-username>:$TOKEN" docker://ghcr.io/mattonweb/multi-cloud-dotnet-container:$TAG docker://$REGISTRY/multi-cloud-dotnet-container:$TAG
+   ```
+
+5. **Name the image by its digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag. The repository is public, so this needs no token.
 
    ```bash
    DIGEST=$(skopeo inspect --format '{{.Digest}}' docker://$REGISTRY/multi-cloud-dotnet-container:$TAG) && export IMAGE=$REGISTRY/multi-cloud-dotnet-container@$DIGEST && echo $IMAGE
+   ```
+
+6. **Clear the token from the session.**
+
+   ```bash
+   unset TOKEN
    ```
 
 ## Run
@@ -138,15 +148,14 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## What is different here
 
-Nothing below has been seen in a running cluster yet. It is what Oracle's documentation says to expect.
-
 - **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Oracle's. It is what GKE and AKS report.
 - **Oracle's simpler container service was not available.** Oracle Container Instances offers one shape in the Chicago region, and a free trial has no cores for it. Kubernetes runs on ordinary virtual machines, which the trial does allow.
 - **The cluster is created in the console, not by a command.** The command-line route needs a network, three subnets, gateways and firewall rules built by hand first. Quick create builds them.
-- **The service is the way in, with no Ingress or Gateway.** Oracle's load balancer can read HTTP itself, so a service with five annotations is enough. `deploy/oke/service.yaml` asks for the HTTP kind: left at Oracle's default, the load balancer only passes bytes along and adds no forwarded headers.
+- **The service is the way in, with no Ingress or Gateway.** Oracle's load balancer can read HTTP itself, so a service with five annotations is enough. `deploy/oke/service.yaml` asks for the HTTP kind, and with it the application reports the caller's own address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right.
 - **HTTPS is not set up.** The load balancer answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
-- **The registry needs a password to push.** Oracle's registry has no sign-in from Cloud Shell without an auth token, where Azure's and Google's take the signed-in user. The repository is public, so pulling needs none.
-- **The image is copied with `skopeo`.** Cloud Shell runs Podman on an ARM processor, and has no Docker; `skopeo` copies an image without running it.
+- **The load balancer removes the `Server` header.** The application sends `Server: Kestrel`, and the answer that reaches a caller has no `Server` header. To tell the application's answer from the load balancer's own, look for `X-Session-Id`, which only the application sets.
+- **The registry needs a password to push.** Oracle's registry has no sign-in from Cloud Shell without an auth token, where Azure's and Google's take the signed-in user. The token is handed to the one command that copies the image and is saved nowhere. The repository is public, so pulling needs none.
+- **The image is copied with `skopeo`.** Cloud Shell runs Podman on an ARM processor, and has no Docker; `skopeo` copies an image without running it, and the copy has the digest the publish run reported.
 - **The port** is the image's own 8080; nothing sets `PORT`.
 - **Kubernetes probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`.
 - **A stopped pod gets 30 seconds**, longer than the application's 8-second shutdown, so it writes its `Stopping` heartbeat.
