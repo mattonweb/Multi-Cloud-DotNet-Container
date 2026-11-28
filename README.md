@@ -116,12 +116,14 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ### Container and deployment assets
 
 - `Dockerfile` and `.dockerignore` — The container image definition and build exclusions.
-- `deploy/gke/` — Kubernetes manifests for Google Kubernetes Engine.
-- `deploy/aws-ecs/` — ECS task definition for AWS Fargate.
+- `deploy/google-cloud-run/` — Empty on purpose. Cloud Run takes its settings as options on the deploy command.
+- `deploy/google-kubernetes-engine/` — Kubernetes manifests for Google Kubernetes Engine.
+- `deploy/amazon-elastic-container-service/` — ECS task definition for AWS Fargate.
 - `deploy/azure-container-apps/` — Container app definition for Azure Container Apps.
-- `deploy/aks/` — Kubernetes manifests for Azure Kubernetes Service.
-- `deploy/oke/` — Kubernetes manifests for Oracle Kubernetes Engine.
-- `deploy/eks/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
+- `deploy/azure-app-service/` — Empty on purpose. App Service takes its settings as options on its commands.
+- `deploy/azure-kubernetes-service/` — Kubernetes manifests for Azure Kubernetes Service.
+- `deploy/oracle-kubernetes-engine/` — Kubernetes manifests for Oracle Kubernetes Engine.
+- `deploy/amazon-elastic-kubernetes-service/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
 - [`.github/workflows/`](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows) — GitHub Actions workflows:
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.

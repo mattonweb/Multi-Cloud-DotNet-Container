@@ -1,6 +1,6 @@
 # Install: Google Kubernetes Engine
 
-Deploys the published container image, unchanged, to Google Kubernetes Engine (GKE). The deployment uses an Autopilot cluster, the Kubernetes manifests in `deploy/gke/`, and a Google Cloud HTTP load balancer ([SDD.md](SDD.md), section 17).
+Deploys the published container image, unchanged, to Google Kubernetes Engine (GKE). The deployment uses an Autopilot cluster, the Kubernetes manifests in `deploy/google-kubernetes-engine/`, and a Google Cloud HTTP load balancer ([SDD.md](SDD.md), section 17).
 
 The deployment can be performed manually or through GitHub Actions. Both methods use the same Kubernetes manifests and deployment steps.
 
@@ -63,15 +63,15 @@ IMAGE=us-central1-docker.pkg.dev/$(gcloud config get-value project)/multi-cloud/
 1. **Apply the manifests.** `envsubst` fills in `${IMAGE}`; the image's address holds the project's ID, so it is  never written into the file.
 
    ```bash
-   kubectl apply -f deploy/gke/namespace.yaml
+   kubectl apply -f deploy/google-kubernetes-engine/namespace.yaml
    ```
 
    ```bash
-   export IMAGE && envsubst '$IMAGE' < deploy/gke/deployment.yaml | kubectl apply -f -
+   export IMAGE && envsubst '$IMAGE' < deploy/google-kubernetes-engine/deployment.yaml | kubectl apply -f -
    ```
 
    ```bash
-   kubectl apply -f deploy/gke/service.yaml -f deploy/gke/ingress.yaml
+   kubectl apply -f deploy/google-kubernetes-engine/service.yaml -f deploy/google-kubernetes-engine/ingress.yaml
    ```
 
 2. **Wait for the pod.** Autopilot may first add a node, so the first rollout can take a few minutes. Expect  `successfully rolled out`.
@@ -94,7 +94,7 @@ The service answers on plain HTTP at that address. To deploy another image later
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1111.1`.
-2. **Deploy to Google Kubernetes Engine** — Copies the published image into Artifact Registry, keeping its digest. It then applies the manifests in `deploy/gke/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
+2. **Deploy to Google Kubernetes Engine** — Copies the published image into Artifact Registry, keeping its digest. It then applies the manifests in `deploy/google-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
 
 The cluster must already exist, as created in the one-time setup above. The workflow creates the namespace, deployment, service and Ingress if they are missing.
 

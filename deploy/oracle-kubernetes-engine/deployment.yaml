@@ -2,8 +2,8 @@
 #
 # ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the tenancy's
 # registry namespace, which is its owner's own. Everything that differs from the other platforms is a setting here,
-# never code. It is deploy/aks/deployment.yaml: no ForwardedHeaders__ForwardLimit is set, because Oracle's load
-# balancer is expected to hand the application one entry of X-Forwarded-For, the caller's address.
+# never code. It is deploy/azure-kubernetes-service/deployment.yaml: no ForwardedHeaders__ForwardLimit is set, because
+# Oracle's load balancer is expected to hand the application one entry of X-Forwarded-For, the caller's address.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -1,6 +1,7 @@
 # Deploy to Google Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Artifact
-# Registry, apply the manifests in deploy/gke/ with that digest, and check the new pod answers through Google's load
-# balancer. These are the steps in docs/INSTALL-gcp-gke.md, automated (docs/SDD.md sections 16 and 17).
+# Registry, apply the manifests in deploy/google-kubernetes-engine/ with that digest, and check the new pod answers
+# through Google's load balancer. These are the steps in docs/INSTALL-gcp-gke.md, automated (docs/SDD.md sections 16
+# and 17).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Google through Workload Identity Federation, as Deploy to Google Cloud
@@ -133,9 +134,9 @@ jobs:
 
           # The same commands as the Run step in docs/INSTALL-gcp-gke.md. Applying them again changes only what
           # differs, so a run with the image already deployed leaves the pod as it is.
-          kubectl apply -f deploy/gke/namespace.yaml
-          envsubst '$IMAGE' < deploy/gke/deployment.yaml | kubectl apply -f -
-          kubectl apply -f deploy/gke/service.yaml -f deploy/gke/ingress.yaml
+          kubectl apply -f deploy/google-kubernetes-engine/namespace.yaml
+          envsubst '$IMAGE' < deploy/google-kubernetes-engine/deployment.yaml | kubectl apply -f -
+          kubectl apply -f deploy/google-kubernetes-engine/service.yaml -f deploy/google-kubernetes-engine/ingress.yaml
           kubectl rollout status "deployment/$APP" -n "$NAMESPACE" --timeout=10m
 
           # The pods of the deployment's current revision, which the check below expects an answer from.

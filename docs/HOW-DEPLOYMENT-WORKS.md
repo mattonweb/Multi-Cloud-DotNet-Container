@@ -115,14 +115,14 @@ The idea is the same everywhere. The form differs.
 
 | Platform | Where the settings are | When they are applied |
 |---|---|---|
-| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file | When the service is first created. A later deploy changes only the image |
-| Google Kubernetes Engine | `deploy/gke/` | Every deploy applies the files again, with the new image filled in |
-| AWS ECS on Fargate | `deploy/aws-ecs/` | Every deploy registers the file again, with the new image filled in |
+| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file, so `deploy/google-cloud-run/` is empty | When the service is first created. A later deploy changes only the image |
+| Google Kubernetes Engine | `deploy/google-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
+| AWS ECS on Fargate | `deploy/amazon-elastic-container-service/` | Every deploy registers the file again, with the new image filled in |
 | Azure Container Apps | `deploy/azure-container-apps/` | When the app is first created. A later deploy changes only the image |
-| Azure App Service | Options on the `az webapp` commands; there is no file | When the app is first created. A later deploy changes only the image |
-| Azure Kubernetes Service | `deploy/aks/` | Every deploy applies the files again, with the new image filled in |
-| Oracle Kubernetes Engine | `deploy/oke/` | Every deploy applies the files again, with the new image filled in |
-| AWS Elastic Kubernetes Service | `deploy/eks/` | Every deploy applies the files again, with the new image filled in |
+| Azure App Service | Options on the `az webapp` commands; there is no file, so `deploy/azure-app-service/` is empty | When the app is first created. A later deploy changes only the image |
+| Azure Kubernetes Service | `deploy/azure-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
+| Oracle Kubernetes Engine | `deploy/oracle-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
+| AWS Elastic Kubernetes Service | `deploy/amazon-elastic-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
 
 Some settings files have blanks in them, written like `${IMAGE}`. A blank stands for a value that must stay out of a public repository, such as an account's ID, or one that changes with every version, such as the image's digest. A tool named `envsubst` fills the blanks in just before the file is applied.
 

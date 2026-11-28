@@ -1,6 +1,6 @@
 # Install: Oracle Kubernetes Engine
 
-Deploys the published container image, unchanged, to Oracle Kubernetes Engine (OKE) on Oracle Cloud. The deployment uses a one-node cluster, the Kubernetes files in `deploy/oke/`, and an Oracle load balancer that gives the app a public address ([SDD.md](SDD.md), section 22).
+Deploys the published container image, unchanged, to Oracle Kubernetes Engine (OKE) on Oracle Cloud. The deployment uses a one-node cluster, the Kubernetes files in `deploy/oracle-kubernetes-engine/`, and an Oracle load balancer that gives the app a public address ([SDD.md](SDD.md), section 22).
 
 ## Before you begin
 
@@ -17,7 +17,7 @@ The commands look up everything else for themselves. Do not commit your tenancy'
 - **OCI Cloud Shell.** Open it using the terminal icon at the top right of the Oracle console. It includes the OCI CLI (`oci`), `kubectl`, `skopeo` and Git, signed in as you. It runs Podman, not Docker; these steps need neither.
 - **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1127.7`. The package is public, so Oracle copies it without signing in to GitHub.
 
-**All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deploy/oke/`. The first time, clone it:
+**All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deploy/oracle-kubernetes-engine/`. The first time, clone it:
 
 ```bash
 git clone https://github.com/mattonweb/Multi-Cloud-DotNet-Container.git
@@ -113,19 +113,19 @@ Nothing is built here. OKE runs a copy of the image **Publish image** pushed to 
 1. **Create the namespace.** A namespace is a folder inside the cluster for everything that belongs to this app.
 
    ```bash
-   kubectl apply -f deploy/oke/namespace.yaml
+   kubectl apply -f deploy/oracle-kubernetes-engine/namespace.yaml
    ```
 
 2. **Create the app.** `envsubst` fills in `${IMAGE}`; the image's address holds your tenancy's namespace, so it is never written into the file.
 
    ```bash
-   envsubst '$IMAGE' < deploy/oke/deployment.yaml | kubectl apply -f -
+   envsubst '$IMAGE' < deploy/oracle-kubernetes-engine/deployment.yaml | kubectl apply -f -
    ```
 
 3. **Create the service.** Oracle creates a load balancer with a public address for it.
 
    ```bash
-   kubectl apply -f deploy/oke/service.yaml
+   kubectl apply -f deploy/oracle-kubernetes-engine/service.yaml
    ```
 
 4. **Wait for the pod.** Expect `successfully rolled out`.
@@ -149,7 +149,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
-2. **Deploy to Oracle Kubernetes Engine** — Copies the published image into Oracle's registry, keeping its digest. It then applies the files in `deploy/oke/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
+2. **Deploy to Oracle Kubernetes Engine** — Copies the published image into Oracle's registry, keeping its digest. It then applies the files in `deploy/oracle-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
 
 The cluster and the registry repository must already exist, as created in the steps above. The workflow creates the namespace, deployment and service if they are missing.
 
@@ -169,7 +169,7 @@ The cluster and the registry repository must already exist, as created in the st
 - **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Oracle's. It is what GKE and AKS report.
 - **Oracle's simpler container service was not available.** Oracle Container Instances offers one shape in the Chicago region, and a free trial has no cores for it. Kubernetes runs on ordinary virtual machines, which the trial does allow.
 - **The cluster is created in the console, not by a command.** The command-line route needs a network, three subnets, gateways and firewall rules built by hand first. Quick create builds them.
-- **The service is the way in, with no Ingress or Gateway.** Oracle's load balancer can read HTTP itself, so a service with five annotations is enough. `deploy/oke/service.yaml` asks for the HTTP kind, and with it the application reports the caller's own address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right.
+- **The service is the way in, with no Ingress or Gateway.** Oracle's load balancer can read HTTP itself, so a service with five annotations is enough. `deploy/oracle-kubernetes-engine/service.yaml` asks for the HTTP kind, and with it the application reports the caller's own address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right.
 - **HTTPS is not set up.** The load balancer answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
 - **The load balancer removes the `Server` header.** The application sends `Server: Kestrel`, and the answer that reaches a caller has no `Server` header. To tell the application's answer from the load balancer's own, look for `X-Session-Id`, which only the application sets.
 - **The registry needs a password to push.** Oracle's registry has no sign-in from Cloud Shell without an auth token, where Azure's and Google's take the signed-in user. The token is handed to the one command that copies the image and is saved nowhere. The repository is public, so pulling needs none.

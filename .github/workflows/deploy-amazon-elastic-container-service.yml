@@ -1,7 +1,7 @@
 # Deploy to AWS ECS: copy a published image, by digest, from GitHub Container Registry into ECR, register the task
-# definition in deploy/aws-ecs/ with that digest, point the service at it, and check the new task answers through the
-# load balancer. These are the Build and Run steps in docs/INSTALL-aws-ecs.md, automated (docs/SDD.md sections 16
-# and 18).
+# definition in deploy/amazon-elastic-container-service/ with that digest, point the service at it, and check the new
+# task answers through the load balancer. These are the Build and Run steps in docs/INSTALL-aws-ecs.md, automated
+# (docs/SDD.md sections 16 and 18).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. Every run registers a new revision of the task definition, so every run replaces the
@@ -146,7 +146,8 @@ jobs:
           # The same commands as Run step 1 and the redeploy line in docs/INSTALL-aws-ecs.md. The filled-in copy
           # holds the account's ID, so it is written outside the checkout and deleted.
           filled="$RUNNER_TEMP/task-definition.yaml"
-          envsubst '$IMAGE $EXECUTION_ROLE_ARN' < deploy/aws-ecs/task-definition.yaml > "$filled"
+          envsubst '$IMAGE $EXECUTION_ROLE_ARN' < deploy/amazon-elastic-container-service/task-definition.yaml \
+            > "$filled"
           task_definition="$(aws ecs register-task-definition --cli-input-yaml "file://$filled" \
             --query 'taskDefinition.taskDefinitionArn' --output text)"
           rm -f "$filled"

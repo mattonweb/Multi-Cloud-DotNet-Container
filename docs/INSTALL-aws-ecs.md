@@ -1,6 +1,6 @@
 # Install: AWS ECS on Fargate
 
-Deploys the published container image, unchanged, to Amazon ECS on AWS Fargate. The deployment uses one task, the task definition in `deploy/aws-ecs/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 18).
+Deploys the published container image, unchanged, to Amazon ECS on AWS Fargate. The deployment uses one task, the task definition in `deploy/amazon-elastic-container-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 18).
 
 ## Before you begin
 
@@ -14,7 +14,7 @@ These instructions have no placeholders to fill in. The commands look up your AW
 - **A bash terminal** that has `envsubst` and `curl`. On macOS and Linux, use the terminal you have. On Windows, use **Git Bash**, which comes with Git for Windows; open it from the Start menu. The Windows command `bash` opens a different shell, which does not have the AWS CLI. To paste into Git Bash, right-click in its window and choose **Paste**; Ctrl+V does not paste there, and a paste made right after it arrives damaged. A damaged line starts with `^[[200~`: press Ctrl+C instead of Enter, because Enter still runs the part of the line inside `$( )`.
 - **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1127.7`. The package is public, so AWS copies it without signing in to GitHub.
 
-**All commands in this guide run in that bash terminal, on your own computer**, from a clone of this repository, because the Run steps read the file in `deploy/aws-ecs/`. The first time, clone it:
+**All commands in this guide run in that bash terminal, on your own computer**, from a clone of this repository, because the Run steps read the file in `deploy/amazon-elastic-container-service/`. The first time, clone it:
 
 ```bash
 git clone https://github.com/mattonweb/Multi-Cloud-DotNet-Container.git
@@ -213,7 +213,7 @@ Nothing is built here. ECS runs a copy of the image **Publish image** pushed to 
 1. **Register the task definition.** `envsubst` fills in `${IMAGE}` and `${EXECUTION_ROLE_ARN}`; both hold your account's ID, so neither is written into the file in this repository. The filled-in copy is deleted afterward. Expect `multi-cloud` and the revision, `1` the first time.
 
    ```bash
-   export EXECUTION_ROLE_ARN=arn:aws:iam::$ACCOUNT_ID:role/multi-cloud-task-execution && envsubst '$IMAGE $EXECUTION_ROLE_ARN' < deploy/aws-ecs/task-definition.yaml > task-definition.tmp && aws ecs register-task-definition --cli-input-yaml file://task-definition.tmp --query 'taskDefinition.[family, revision]' --output text; rm -f task-definition.tmp
+   export EXECUTION_ROLE_ARN=arn:aws:iam::$ACCOUNT_ID:role/multi-cloud-task-execution && envsubst '$IMAGE $EXECUTION_ROLE_ARN' < deploy/amazon-elastic-container-service/task-definition.yaml > task-definition.tmp && aws ecs register-task-definition --cli-input-yaml file://task-definition.tmp --query 'taskDefinition.[family, revision]' --output text; rm -f task-definition.tmp
    ```
 
 2. **Create the service**: one task, in the two subnets with a public address, behind the load balancer. A new task starts before an old one stops, and a deployment whose task never becomes healthy is rolled back. Expect `multi-cloud ACTIVE`.
@@ -255,7 +255,7 @@ To read the app's logs, run `aws logs tail /ecs/multi-cloud --since 15m --format
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
-2. **Deploy to AWS ECS** — Copies the published image into ECR, keeping its digest. It then registers the file in `deploy/aws-ecs/` with that digest as a new revision, points the service at it, waits until the new task has replaced the old one, and checks through the load balancer that the new task answers.
+2. **Deploy to AWS ECS** — Copies the published image into ECR, keeping its digest. It then registers the file in `deploy/amazon-elastic-container-service/` with that digest as a new revision, points the service at it, waits until the new task has replaced the old one, and checks through the load balancer that the new task answers.
 
 Everything the one-time setup creates, and the service from the Run steps, must already exist.
 
