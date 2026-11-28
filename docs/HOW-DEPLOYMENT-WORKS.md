@@ -115,11 +115,11 @@ The idea is the same everywhere. The form differs.
 
 | Platform | Where the settings are | When they are applied |
 |---|---|---|
-| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file, so `deployment/google-cloud-run/` is empty | When the service is first created. A later deploy changes only the image |
+| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file, and the README in `deployment/google-cloud-run/` says so | When the service is first created. A later deploy changes only the image |
 | Google Kubernetes Engine | `deployment/google-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
 | AWS ECS on Fargate | `deployment/amazon-elastic-container-service/` | Every deploy registers the file again, with the new image filled in |
 | Azure Container Apps | `deployment/azure-container-apps/` | When the app is first created. A later deploy changes only the image |
-| Azure App Service | Options on the `az webapp` commands; there is no file, so `deployment/azure-app-service/` is empty | When the app is first created. A later deploy changes only the image |
+| Azure App Service | Options on the `az webapp` commands; there is no file, and the README in `deployment/azure-app-service/` says so | When the app is first created. A later deploy changes only the image |
 | Azure Kubernetes Service | `deployment/azure-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
 | Oracle Kubernetes Engine | `deployment/oracle-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
 | AWS Elastic Kubernetes Service | `deployment/amazon-elastic-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |

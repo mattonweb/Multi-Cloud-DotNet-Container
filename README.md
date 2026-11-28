@@ -52,11 +52,12 @@ For what the application does, its HTTP API, its settings and the stack it is bu
 ### Container and deployment assets
 
 - `Dockerfile` and `.dockerignore` — The container image definition and build exclusions.
-- `deployment/google-cloud-run/` — Empty on purpose. Cloud Run takes its settings as options on the deploy command.
+- [`deployment/`](deployment/) — One folder per platform. Each has a README that explains its files.
+- `deployment/google-cloud-run/` — No settings file. Cloud Run takes its settings as options on the deploy command.
 - `deployment/google-kubernetes-engine/` — Kubernetes manifests for Google Kubernetes Engine.
 - `deployment/amazon-elastic-container-service/` — ECS task definition for AWS Fargate.
 - `deployment/azure-container-apps/` — Container app definition for Azure Container Apps.
-- `deployment/azure-app-service/` — Empty on purpose. App Service takes its settings as options on its commands.
+- `deployment/azure-app-service/` — No settings file. App Service takes its settings as options on its commands.
 - `deployment/azure-kubernetes-service/` — Kubernetes manifests for Azure Kubernetes Service.
 - `deployment/oracle-kubernetes-engine/` — Kubernetes manifests for Oracle Kubernetes Engine.
 - `deployment/amazon-elastic-kubernetes-service/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
