@@ -94,7 +94,7 @@ URL=$(gcloud run services describe multi-cloud --region us-central1 --format='va
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1111.1`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
 2. **Deploy to Google Cloud Run** — Copies the published image to the Artifact Registry repository configured above and deploys it to the existing `multi-cloud` service. The image is referenced by its digest, preserving the exact image built and published by the first workflow.
 
 The Cloud Run service must already exist, as created in the manual deployment steps above. The deployment workflow updates only the service's container image; it does not create or reconfigure the service.

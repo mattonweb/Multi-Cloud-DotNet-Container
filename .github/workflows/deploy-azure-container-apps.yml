@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The published image's tag, such as 2026.1127.6. Leave blank for the newest one Publish image pushed.
+        description: The published image's tag, such as 2026.1128.8. Leave blank for the newest one Publish image pushed.
         type: string
         required: false
         default: ""

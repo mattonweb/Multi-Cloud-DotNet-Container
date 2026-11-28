@@ -45,6 +45,14 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          # A stopping pod keeps answering for 15 seconds before it is told to stop. AWS's load balancer needs a few
+          # seconds to learn that the pod is going away, and until then it still sends requests there. Without this
+          # wait those requests get no answer. 15 seconds here and 8 for the application's own shutdown fit inside
+          # the 30 seconds above (DECISIONS.md, D5).
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 15
           # Liveness and startup use /healthz/ping, which has no dependencies, so a failing dependency never makes
           # Kubernetes restart the pod. Readiness uses /healthz/ready, which decides whether the pod gets traffic.
           startupProbe:

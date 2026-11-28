@@ -15,7 +15,7 @@ The commands look up everything else for themselves. Do not commit your tenancy'
 
 - **An Oracle Cloud account.** A free trial is sufficient, but it must allow AMD or Intel cores for a virtual machine. The free ARM machines cannot run this image, which is built for `linux/amd64` only.
 - **OCI Cloud Shell.** Open it using the terminal icon at the top right of the Oracle console. It includes the OCI CLI (`oci`), `kubectl`, `skopeo` and Git, signed in as you. It runs Podman, not Docker; these steps need neither.
-- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1127.7`. The package is public, so Oracle copies it without signing in to GitHub.
+- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1128.8`. The package is public, so Oracle copies it without signing in to GitHub.
 
 **All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deployment/oracle-kubernetes-engine/`. The first time, clone it:
 
@@ -69,7 +69,7 @@ Nothing is built here. OKE runs a copy of the image **Publish image** pushed to 
 1. **Name the tag and the registry.** The second command finds your tenancy's registry namespace.
 
    ```bash
-   TAG=2026.1127.7
+   TAG=2026.1128.8
    ```
 
    ```bash
@@ -148,7 +148,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
 2. **Deploy to Oracle Kubernetes Engine** — Copies the published image into Oracle's registry, keeping its digest. It then applies the files in `deployment/oracle-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
 
 The cluster and the registry repository must already exist, as created in the steps above. The workflow creates the namespace, deployment and service if they are missing.

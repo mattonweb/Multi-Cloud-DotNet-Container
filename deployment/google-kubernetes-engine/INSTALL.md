@@ -52,10 +52,10 @@ Shell variables are scoped to the current Cloud Shell session. If a step uses a 
 
 ## Build
 
-Nothing is built here. GKE runs an image that is already in Artifact Registry. Name that image by its tag. The Cloud Run guide's Build section pushes an image tagged with the commit's short hash, and the **Deploy to Google Cloud Run** workflow copies one tagged like `2026.1111.2`. The tag below is an example, so replace it with a tag that is in your repository:
+Nothing is built here. GKE runs an image that is already in Artifact Registry. Name that image by its tag. The Cloud Run guide's Build section pushes an image tagged with the commit's short hash, and the **Deploy to Google Cloud Run** workflow copies one tagged like `2026.1128.8`. The tag below is an example, so replace it with a tag that is in your repository:
 
 ```bash
-IMAGE=us-central1-docker.pkg.dev/$(gcloud config get-value project)/multi-cloud/multi-cloud-dotnet-container:2026.1111.2
+IMAGE=us-central1-docker.pkg.dev/$(gcloud config get-value project)/multi-cloud/multi-cloud-dotnet-container:2026.1128.8
 ```
 
 ## Run
@@ -93,7 +93,7 @@ The service answers on plain HTTP at that address. To deploy another image later
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1111.1`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
 2. **Deploy to Google Kubernetes Engine** — Copies the published image into Artifact Registry, keeping its digest. It then applies the manifests in `deployment/google-kubernetes-engine/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
 
 The cluster must already exist, as created in the one-time setup above. The workflow creates the namespace, deployment, service and Ingress if they are missing.

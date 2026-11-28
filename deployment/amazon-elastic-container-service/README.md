@@ -18,10 +18,3 @@ The file sets:
 - **The execution role.** ECS acts as this role to pull the image and write the logs.
 
 The file has two blanks, `${IMAGE}` and `${EXECUTION_ROLE_ARN}`. The install steps fill them in. Both contain the AWS account's ID, so they are never written into this repository.
-
-## What is not in this file
-
-The task definition says what to run. Two more pieces are needed, and the install guide creates both with commands:
-
-- **A service**, which keeps one task running and starts a new one when a task stops.
-- **A load balancer**, which gives the application a public name and checks `/healthz/ready` to decide whether the task is healthy.

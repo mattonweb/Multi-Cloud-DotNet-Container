@@ -11,7 +11,7 @@ Three things are often called by one name. Only the first is a text file.
 | | What it is | In this repository |
 |---|---|---|
 | Image definition | A text file of build instructions: which base image to start from, what to copy in, what to run | `Dockerfile`, with `.dockerignore` beside it |
-| Image | What a build produces from the definition: the application's files as compressed layers, a configuration document (user, port, environment variables, entry point) and a manifest that lists them. A digest, such as `sha256:1632bb0b…`, names it | Not in the repository. It is in the tool's own storage after a build, and in a registry after a push |
+| Image | What a build produces from the definition: the application's files as compressed layers, a configuration document (user, port, environment variables, entry point) and a manifest that lists them. A digest, such as `sha256:023afde9…`, names it | Not in the repository. It is in the tool's own storage after a build, and in a registry after a push |
 | Container | A running process, started from an image and isolated from the rest of the machine | `multi-cloud`, while it runs |
 
 The image format and the way registries exchange images are open standards, from the Open Container Initiative (OCI). That is why two tools can build from one definition, and why Cloud Run, Kubernetes and ECS, none of which runs Docker or Podman, can all run the result. Docker and Podman are two tools for the same definition and the same kind of image.

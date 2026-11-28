@@ -18,7 +18,7 @@ The file also sets:
 - **Two settings for the application**, passed as environment variables. One writes a heartbeat line to the log every 60 seconds. The other tells the application how to find the caller's address, because Google's load balancer adds two addresses to each request.
 - **The CPU and memory** the pod asks for: one tenth of a CPU core and 256 MiB.
 - **Three health checks.** Kubernetes calls `/healthz/ping` to learn when the application has started and whether it is still running. It calls `/healthz/ready` to learn whether to send it requests.
-- **30 seconds to stop.** A pod that is being replaced gets that long to finish its work.
+- **30 seconds to stop.** A pod that is being replaced gets that long to finish its work. It keeps answering requests for the first 15 of them, because Google's load balancer needs a few seconds to stop sending requests to a pod that is going away.
 - **A user without root rights.** The container runs as an ordinary user, and every extra Linux permission is removed.
 
 `${IMAGE}` in this file is a blank. The install steps fill it in with the image's address. That address contains the Google project's ID, so it is never written into this repository.

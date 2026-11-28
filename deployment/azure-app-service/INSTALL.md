@@ -56,7 +56,7 @@ Nothing is built here. App Service runs an image that is already in your registr
 1. **Name the tag.**
 
    ```bash
-   TAG=2026.1127.6
+   TAG=2026.1128.8
    ```
 
 2. **Name the image by its digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag.
@@ -115,7 +115,7 @@ az webapp config container set --name $APP --resource-group multi-cloud --contai
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
 2. **Deploy to Azure App Service** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing web app. It then waits until a new container answers.
 
 The web app must already exist, as created in the manual steps above. The deploy workflow changes only the app's image; it does not create or reconfigure the app.

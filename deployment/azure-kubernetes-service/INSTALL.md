@@ -67,7 +67,7 @@ Nothing is built here. AKS runs an image that is already in your registry. Name 
 1. **Name the tag.**
 
    ```bash
-   TAG=2026.1127.7
+   TAG=2026.1128.8
    ```
 
 2. **Name the image by its digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag.
@@ -116,7 +116,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
 2. **Deploy to Azure Kubernetes Service** — Copies the published image into your Azure Container Registry, keeping its digest. It then applies the files in `deployment/azure-kubernetes-service/` with that digest, waits for the rollout, and checks through the gateway that a new pod answers.
 
 The cluster must already exist, as created in the one-time setup above. The workflow creates the namespace, deployment, service and gateway if they are missing.
