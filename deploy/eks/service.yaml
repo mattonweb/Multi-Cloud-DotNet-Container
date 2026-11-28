@@ -1,0 +1,16 @@
+# The service the Ingress sends traffic to. It is reachable only inside the cluster; the Ingress is the way in. AWS's
+# load balancer does not go through it to reach the pod: it sends each request straight to the pod's own address, and
+# uses the service only to find which pods those are.
+apiVersion: v1
+kind: Service
+metadata:
+  name: multi-cloud
+  namespace: multi-cloud
+spec:
+  type: ClusterIP
+  selector:
+    app: multi-cloud
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

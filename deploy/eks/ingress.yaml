@@ -1,0 +1,52 @@
+# The way in from the internet on EKS: an Ingress, which EKS Auto Mode turns into an Application Load Balancer with a
+# public name (docs/SDD.md section 23, decision D18). It is the proxy in front of the container, the same kind of
+# load balancer the ECS install makes by hand; here the cluster makes it from this file. Plain HTTP on a public name;
+# HTTPS would need a domain and a certificate.
+#
+# Three objects. The first two say which load balancers this cluster may make and how; they belong to the whole
+# cluster, not to the namespace. The third asks for one.
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: alb
+spec:
+  # Reachable from the internet. It is placed in the subnets tagged kubernetes.io/role/elb, which the install file
+  # tags.
+  scheme: internet-facing
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb
+spec:
+  # The load balancer controller built into EKS Auto Mode.
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: alb
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: multi-cloud
+  namespace: multi-cloud
+  annotations:
+    # The load balancer's own health check follows the pod's readiness route, as on GKE and ECS. Left out, it
+    # checks "/".
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz/ready
+    # How long the load balancer keeps a stopping pod on its list, 30 seconds where AWS's default is 300, as on ECS.
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=30
+spec:
+  ingressClassName: alb
+  # No host name: every request the load balancer receives goes to the one service.
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: multi-cloud
+                port:
+                  number: 80

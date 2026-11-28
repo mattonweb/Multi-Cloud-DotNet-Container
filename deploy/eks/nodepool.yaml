@@ -1,0 +1,35 @@
+# The machines the cluster may start for this application (docs/SDD.md section 23, decision D18).
+#
+# The cluster runs in EKS Auto Mode, where AWS starts a node when a pod needs one and removes it when none does. A
+# node pool is the rule that says which machines it may start. The cluster is created without AWS's own
+# general-purpose pool, which may pick any size of the C, M and R families, so the size and the cost are known: one
+# node of the two sizes below, whichever is cheaper at the time. Both are sizes a new AWS account's Free plan may
+# start; the pool AWS provides may pick one it may not.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: multi-cloud
+spec:
+  template:
+    spec:
+      # The node class EKS Auto Mode provides: which subnets, security groups and disk a node gets.
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        # Two cores each; 4 GiB and 8 GiB of memory. EKS Auto Mode starts nothing smaller than "large".
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["c7i-flex.large", "m7i-flex.large"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        # The image is built for linux/amd64 only.
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+  # Four cores is two nodes: the one that runs the pod, and room for AWS to start its replacement before it removes
+  # an old node.
+  limits:
+    cpu: "4"
