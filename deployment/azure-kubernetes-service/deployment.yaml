@@ -1,9 +1,9 @@
-# The application on Oracle Kubernetes Engine: one pod running the published image, unchanged (docs/SDD.md section 22).
+# The application on Azure Kubernetes Service: one pod running the published image, unchanged (docs/SDD.md section 21).
 #
-# ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the tenancy's
-# registry namespace, which is its owner's own. Everything that differs from the other platforms is a setting here,
-# never code. It is deploy/azure-kubernetes-service/deployment.yaml: no ForwardedHeaders__ForwardLimit is set, because
-# Oracle's load balancer is expected to hand the application one entry of X-Forwarded-For, the caller's address.
+# ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the registry's
+# name, which is its owner's own. Everything that differs from the other platforms is a setting here, never code. It
+# is deployment/google-kubernetes-engine/deployment.yaml with one difference: no ForwardedHeaders__ForwardLimit is set
+# until the first deploy shows how many entries Azure's gateway adds to X-Forwarded-For.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,7 +36,7 @@ spec:
             - name: Heartbeat__WaitInSeconds
               value: "60"
           resources:
-            # Small: the cluster's one node also runs Kubernetes's own pods.
+            # Small: the cluster's one node also runs Kubernetes's own pods and the gateway's.
             requests:
               cpu: 100m
               memory: 256Mi

@@ -1,6 +1,6 @@
 # Install: Azure Container Apps
 
-Deploys the published container image, unchanged, to Azure Container Apps. The image is copied from GitHub Container Registry (`ghcr.io`) into Azure Container Registry, and the app is created from the file in `deploy/azure-container-apps/` ([SDD.md](SDD.md), section 19).
+Deploys the published container image, unchanged, to Azure Container Apps. The image is copied from GitHub Container Registry (`ghcr.io`) into Azure Container Registry, and the app is created from the file in `deployment/azure-container-apps/` ([SDD.md](SDD.md), section 19).
 
 ## Before you begin
 
@@ -28,7 +28,7 @@ cd Multi-Cloud-DotNet-Container
 
 After that, open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
 
-The clone is for one settings file, `deploy/azure-container-apps/container-app.yaml`, which tells Azure how to run the image. Nothing is built in Cloud Shell, and the source code in the clone is not used. [HOW-DEPLOYMENT-WORKS.md](HOW-DEPLOYMENT-WORKS.md) explains how the pieces fit together.
+The clone is for one settings file, `deployment/azure-container-apps/container-app.yaml`, which tells Azure how to run the image. Nothing is built in Cloud Shell, and the source code in the clone is not used. [HOW-DEPLOYMENT-WORKS.md](HOW-DEPLOYMENT-WORKS.md) explains how the pieces fit together.
 
 Shell variables are scoped to the current Cloud Shell session. Set this one at the start of every session, because most steps use it:
 
@@ -110,7 +110,7 @@ TAG=2026.1111.5
 
 ## Run
 
-1. **Name the four values the app's file needs.** The file is `deploy/azure-container-apps/container-app.yaml`. It leaves out the image, the registry, the identity and the environment, because your registry's name is yours and the others hold your subscription's ID.
+1. **Name the four values the app's file needs.** The file is `deployment/azure-container-apps/container-app.yaml`. It leaves out the image, the registry, the identity and the environment, because your registry's name is yours and the others hold your subscription's ID.
 
    ```bash
    export IMAGE=$REGISTRY.azurecr.io/multi-cloud-dotnet-container@$DIGEST
@@ -131,7 +131,7 @@ TAG=2026.1111.5
 2. **Create the app.** `envsubst` fills the four values into a copy of the file in your home directory, and Azure creates the app from that copy. Run both commands from the repository directory. The second prints a warning that other options are ignored, which is expected, then the app's address and the name of the first revision, such as `multi-cloud--abc1234`.
 
    ```bash
-   envsubst '$IMAGE $REGISTRY_SERVER $IDENTITY_ID $ENVIRONMENT_ID' < deploy/azure-container-apps/container-app.yaml > ~/container-app.yaml
+   envsubst '$IMAGE $REGISTRY_SERVER $IDENTITY_ID $ENVIRONMENT_ID' < deployment/azure-container-apps/container-app.yaml > ~/container-app.yaml
    ```
 
    ```bash

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Target framework, language version and analyzers come from src/Directory.Build.props. -->
+  <!-- Target framework, language version and analyzers come from application/Directory.Build.props. -->
 
   <PropertyGroup>
     <!-- An async test returns Task only because the framework requires it; code-csharp-mstest says not to document it. -->

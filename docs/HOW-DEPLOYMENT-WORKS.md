@@ -14,11 +14,11 @@ This page explains how the application gets from source code to a running servic
 |---|---|---|---|
 | `Dockerfile`, `.dockerignore` | The recipe for the image | A new version is built | Docker, inside the **Publish image** workflow |
 | `.github/workflows/publish-image.yml` | The steps that build, test and publish the image | You start it from the Actions tab | A GitHub runner |
-| `deploy/<platform>/*.yaml` | The settings one platform needs to run the image | The app is created, or a setting changes | The platform |
+| `deployment/<platform>/*.yaml` | The settings one platform needs to run the image | The app is created, or a setting changes | The platform |
 | `.github/workflows/deploy-<platform>.yml` | The steps that put a published image on one platform | You start it from the Actions tab | A GitHub runner |
 | `docs/INSTALL-<platform>.md` | The same steps written for a person | You set a platform up for the first time | You |
 
-Two of these are easy to mix up because both end in `.yml` or `.yaml`. A file in `.github/workflows/` is a list of steps for GitHub to carry out. A file in `deploy/` is a list of settings for a cloud platform to apply.
+Two of these are easy to mix up because both end in `.yml` or `.yaml`. A file in `.github/workflows/` is a list of steps for GitHub to carry out. A file in `deployment/` is a list of settings for a cloud platform to apply.
 
 ## From source code to a running service
 
@@ -26,7 +26,7 @@ Two of these are easy to mix up because both end in `.yml` or `.yaml`. A file in
   BUILD: once for each version
   ----------------------------------------------------------------------
 
-    src/ (the code)  +  Dockerfile  +  .dockerignore
+  application/  +  Dockerfile  +  .dockerignore
                          |
                          |   Publish image
                          |   .github/workflows/publish-image.yml
@@ -43,7 +43,7 @@ Two of these are easy to mix up because both end in `.yml` or `.yaml`. A file in
                          |   copy, digest unchanged
                          v
                +-------------------+      +--------------------------+
-               |  the cloud's own  |      | deploy/<platform>/*.yaml |
+               |  the cloud's own  |      | deployment/<platform>/*.yaml |
                |  registry         |      | size, copies, port,      |
                +-------------------+      | health checks, settings  |
                          |                +--------------------------+
@@ -89,7 +89,7 @@ The `Dockerfile` is finished with as soon as the image exists. No platform ever 
 | Create the app the first time, with its settings | Once | You, by hand, from the install guide |
 | Publish a new image | Once for each version | The **Publish image** workflow |
 | Deploy that image | Once for each version, on each platform | That platform's deploy workflow |
-| Change a setting, such as the number of copies | Only when you want to | Edit the file in `deploy/`, then apply it again. No new image is needed |
+| Change a setting, such as the number of copies | Only when you want to | Edit the file in `deployment/`, then apply it again. No new image is needed |
 
 The deploy workflows do not set a platform up. Each one expects the registry, the permissions, and the cluster or service to exist already, and then replaces the running image with a newer one. Each workflow file says at its top what must exist before it runs.
 
@@ -115,20 +115,20 @@ The idea is the same everywhere. The form differs.
 
 | Platform | Where the settings are | When they are applied |
 |---|---|---|
-| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file, so `deploy/google-cloud-run/` is empty | When the service is first created. A later deploy changes only the image |
-| Google Kubernetes Engine | `deploy/google-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
-| AWS ECS on Fargate | `deploy/amazon-elastic-container-service/` | Every deploy registers the file again, with the new image filled in |
-| Azure Container Apps | `deploy/azure-container-apps/` | When the app is first created. A later deploy changes only the image |
-| Azure App Service | Options on the `az webapp` commands; there is no file, so `deploy/azure-app-service/` is empty | When the app is first created. A later deploy changes only the image |
-| Azure Kubernetes Service | `deploy/azure-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
-| Oracle Kubernetes Engine | `deploy/oracle-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
-| AWS Elastic Kubernetes Service | `deploy/amazon-elastic-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
+| Google Cloud Run | Options on the `gcloud run deploy` command; there is no file, so `deployment/google-cloud-run/` is empty | When the service is first created. A later deploy changes only the image |
+| Google Kubernetes Engine | `deployment/google-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
+| AWS ECS on Fargate | `deployment/amazon-elastic-container-service/` | Every deploy registers the file again, with the new image filled in |
+| Azure Container Apps | `deployment/azure-container-apps/` | When the app is first created. A later deploy changes only the image |
+| Azure App Service | Options on the `az webapp` commands; there is no file, so `deployment/azure-app-service/` is empty | When the app is first created. A later deploy changes only the image |
+| Azure Kubernetes Service | `deployment/azure-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
+| Oracle Kubernetes Engine | `deployment/oracle-kubernetes-engine/` | Every deploy applies the files again, with the new image filled in |
+| AWS Elastic Kubernetes Service | `deployment/amazon-elastic-kubernetes-service/` | Every deploy applies the files again, with the new image filled in |
 
 Some settings files have blanks in them, written like `${IMAGE}`. A blank stands for a value that must stay out of a public repository, such as an account's ID, or one that changes with every version, such as the image's digest. A tool named `envsubst` fills the blanks in just before the file is applied.
 
 ## Common questions
 
-**Why do the install guides clone this repository in the cloud's own terminal?** For the settings file in `deploy/`, and nothing else. The cloud's terminal is a separate computer that has none of your files, and the command that creates the app reads the settings file from disk. The source code comes along with the clone and is never used there. Nothing is built in the cloud's terminal.
+**Why do the install guides clone this repository in the cloud's own terminal?** For the settings file in `deployment/`, and nothing else. The cloud's terminal is a separate computer that has none of your files, and the command that creates the app reads the settings file from disk. The source code comes along with the clone and is never used there. Nothing is built in the cloud's terminal.
 
 **Does a deploy rebuild the application?** No. A deploy copies an image that already exists and starts it. Only **Publish image** builds.
 

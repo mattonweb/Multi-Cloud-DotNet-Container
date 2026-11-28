@@ -1,7 +1,7 @@
 # Deploy to Azure Kubernetes Service: copy a published image, by digest, from GitHub Container Registry into Azure
-# Container Registry, apply the manifests in deploy/azure-kubernetes-service/ with that digest, and check the new pod
-# answers through the gateway. These are the steps in docs/INSTALL-azure-aks.md, automated (docs/SDD.md sections 16
-# and 21).
+# Container Registry, apply the manifests in deployment/azure-kubernetes-service/ with that digest, and check the new
+# pod answers through the gateway. These are the steps in docs/INSTALL-azure-aks.md, automated (docs/SDD.md sections
+# 16 and 21).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Azure as Deploy to Azure Container Apps does, with the same managed
@@ -135,9 +135,10 @@ jobs:
 
           # The same commands as the Run steps in docs/INSTALL-azure-aks.md. Applying them again changes only what
           # differs, so a run with the image already deployed leaves the pod as it is.
-          kubectl apply -f deploy/azure-kubernetes-service/namespace.yaml
-          envsubst '$IMAGE' < deploy/azure-kubernetes-service/deployment.yaml | kubectl apply -f -
-          kubectl apply -f deploy/azure-kubernetes-service/service.yaml -f deploy/azure-kubernetes-service/gateway.yaml
+          kubectl apply -f deployment/azure-kubernetes-service/namespace.yaml
+          envsubst '$IMAGE' < deployment/azure-kubernetes-service/deployment.yaml | kubectl apply -f -
+          kubectl apply -f deployment/azure-kubernetes-service/service.yaml \
+            -f deployment/azure-kubernetes-service/gateway.yaml
           kubectl rollout status "deployment/$APP" -n "$NAMESPACE" --timeout=10m
 
           # The pods of the deployment's current revision, which the check below expects an answer from.
@@ -213,7 +214,7 @@ jobs:
             exit 1
           fi
           # With the gateway's service left at its default, a node passes a request on under its own address, and the
-          # application reports that private address as the caller's. deploy/azure-kubernetes-service/gateway.yaml
+          # application reports that private address as the caller's. deployment/azure-kubernetes-service/gateway.yaml
           # sets the service to keep the caller's address; a private address here means that setting is not in effect
           # (docs/SDD.md section 21).
           private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'

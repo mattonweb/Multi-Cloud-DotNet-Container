@@ -21,7 +21,7 @@ jobs:
   checks:
     uses: mattonweb/Signalbox/.github/workflows/reusable-pull-request-checks.yml@2026.1025.3
     with:
-      solution-path: "src/Multi-Cloud Container Solution.slnx"
+      solution-path: "application/Multi-Cloud Container Solution.slnx"
 
   publish:
     needs: checks

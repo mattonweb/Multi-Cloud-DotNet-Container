@@ -1,6 +1,6 @@
 # Install: Azure Kubernetes Service
 
-Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deploy/azure-kubernetes-service/`, and a gateway that gives the app a public address ([SDD.md](SDD.md), section 21).
+Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deployment/azure-kubernetes-service/`, and a gateway that gives the app a public address ([SDD.md](SDD.md), section 21).
 
 ## Before you begin
 
@@ -16,7 +16,7 @@ Replace it with your own value when following the instructions. Do not commit yo
 - **An Azure subscription that allows 4 virtual CPU cores in one region.** A free trial allows exactly 4, and this cluster uses all of them in the region it is in.
 - **Azure Cloud Shell.** Open it using the terminal icon in the Azure portal's top bar, and choose **Bash**. It includes the Azure CLI (`az`), `kubectl` and Git.
 
-**All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deploy/azure-kubernetes-service/`. The first time, clone it:
+**All commands in this guide run in Cloud Shell**, from a clone of this repository, because the Run steps read the files in `deployment/azure-kubernetes-service/`. The first time, clone it:
 
 ```bash
 git clone https://github.com/mattonweb/Multi-Cloud-DotNet-Container.git
@@ -81,19 +81,19 @@ Nothing is built here. AKS runs an image that is already in your registry. Name 
 1. **Create the namespace.** A namespace is a folder inside the cluster for everything that belongs to this app.
 
    ```bash
-   kubectl apply -f deploy/azure-kubernetes-service/namespace.yaml
+   kubectl apply -f deployment/azure-kubernetes-service/namespace.yaml
    ```
 
 2. **Create the app.** `envsubst` fills in `${IMAGE}`; the image's address holds your registry's name, so it is never written into the file.
 
    ```bash
-   envsubst '$IMAGE' < deploy/azure-kubernetes-service/deployment.yaml | kubectl apply -f -
+   envsubst '$IMAGE' < deployment/azure-kubernetes-service/deployment.yaml | kubectl apply -f -
    ```
 
 3. **Create the service and the gateway.** Expect four lines ending `created`: the service, the gateway's settings, the gateway and its route.
 
    ```bash
-   kubectl apply -f deploy/azure-kubernetes-service/service.yaml -f deploy/azure-kubernetes-service/gateway.yaml
+   kubectl apply -f deployment/azure-kubernetes-service/service.yaml -f deployment/azure-kubernetes-service/gateway.yaml
    ```
 
 4. **Wait for the pod.** Expect `successfully rolled out`.
@@ -117,7 +117,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
-2. **Deploy to Azure Kubernetes Service** — Copies the published image into your Azure Container Registry, keeping its digest. It then applies the files in `deploy/azure-kubernetes-service/` with that digest, waits for the rollout, and checks through the gateway that a new pod answers.
+2. **Deploy to Azure Kubernetes Service** — Copies the published image into your Azure Container Registry, keeping its digest. It then applies the files in `deployment/azure-kubernetes-service/` with that digest, waits for the rollout, and checks through the gateway that a new pod answers.
 
 The cluster must already exist, as created in the one-time setup above. The workflow creates the namespace, deployment, service and gateway if they are missing.
 
@@ -136,9 +136,9 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 - **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Azure's. It is what GKE reports.
 - **The cluster needs a 4-core node.** AKS does not allow a smaller machine, or a burstable one, for a cluster's first node. GKE's Autopilot asks for no node at all.
-- **A Gateway, not an Ingress.** GKE's files use an Ingress. Microsoft supports its Ingress controller only through November 2026 and points to the Gateway API in its place, so `deploy/azure-kubernetes-service/` has a Gateway and a route.
+- **A Gateway, not an Ingress.** GKE's files use an Ingress. Microsoft supports its Ingress controller only through November 2026 and points to the Gateway API in its place, so `deployment/azure-kubernetes-service/` has a Gateway and a route.
 - **HTTPS is not set up.** The gateway answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.
-- **The gateway's service is told to keep the caller's address.** By default Azure's load balancer hands a request to a node, and the node passes it on under its own address, so the application reports the node as every caller. `deploy/azure-kubernetes-service/gateway.yaml` sets the service's `externalTrafficPolicy` to `Local`, which keeps the caller's address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right. On GKE the fix was the other way round: the caller's address arrived, and the limit had to be raised to 2 to reach it.
+- **The gateway's service is told to keep the caller's address.** By default Azure's load balancer hands a request to a node, and the node passes it on under its own address, so the application reports the node as every caller. `deployment/azure-kubernetes-service/gateway.yaml` sets the service's `externalTrafficPolicy` to `Local`, which keeps the caller's address. Nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 is right. On GKE the fix was the other way round: the caller's address arrived, and the limit had to be raised to 2 to reach it.
 - **The gateway puts its own name on every answer.** It replaces the application's `Server: Kestrel` header with `Server: istio-envoy` and adds `x-envoy-upstream-service-time`. To tell the application's answer from the gateway's own, look for `X-Session-Id`, which only the application sets.
 - **The port** is the image's own 8080; nothing sets `PORT`.
 - **Kubernetes probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`.

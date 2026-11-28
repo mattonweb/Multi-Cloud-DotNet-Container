@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- Target framework, language version and analyzers come from src/Directory.Build.props. -->
+  <!-- Target framework, language version and analyzers come from application/Directory.Build.props. -->
 
   <PropertyGroup>
     <!--

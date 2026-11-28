@@ -1,5 +1,5 @@
 # Deploy to AWS EKS: copy a published image, by digest, from GitHub Container Registry into ECR, apply the manifests
-# in deploy/amazon-elastic-kubernetes-service/ with that digest, and check the new pod answers through the load
+# in deployment/amazon-elastic-kubernetes-service/ with that digest, and check the new pod answers through the load
 # balancer. These are the Build and Run steps in docs/INSTALL-aws-eks.md, automated (docs/SDD.md sections 16 and 23).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
@@ -146,11 +146,11 @@ jobs:
 
           # The same commands as the Run steps in docs/INSTALL-aws-eks.md. Applying them again changes only what
           # differs, so a run with the image already deployed leaves the pod as it is.
-          kubectl apply -f deploy/amazon-elastic-kubernetes-service/nodepool.yaml
-          kubectl apply -f deploy/amazon-elastic-kubernetes-service/namespace.yaml
-          envsubst '$IMAGE' < deploy/amazon-elastic-kubernetes-service/deployment.yaml | kubectl apply -f -
-          kubectl apply -f deploy/amazon-elastic-kubernetes-service/service.yaml \
-            -f deploy/amazon-elastic-kubernetes-service/ingress.yaml
+          kubectl apply -f deployment/amazon-elastic-kubernetes-service/nodepool.yaml
+          kubectl apply -f deployment/amazon-elastic-kubernetes-service/namespace.yaml
+          envsubst '$IMAGE' < deployment/amazon-elastic-kubernetes-service/deployment.yaml | kubectl apply -f -
+          kubectl apply -f deployment/amazon-elastic-kubernetes-service/service.yaml \
+            -f deployment/amazon-elastic-kubernetes-service/ingress.yaml
           kubectl rollout status "deployment/$APP" -n "$NAMESPACE" --timeout=10m
 
           # The pods of the deployment's current revision, which the check below expects an answer from.

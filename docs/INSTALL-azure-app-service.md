@@ -143,7 +143,7 @@ The web app must already exist, as created in the manual steps above. The deploy
 - **The request log holds requests you did not send.** When a container starts, it shows `GET /robots933456.txt`, answered 404, and from time to time it shows `GET /`. They come from App Service or from elsewhere on the internet, not from you.
 - **A stopping container gets 30 seconds**, set by `WEBSITES_CONTAINER_STOP_TIME_LIMIT`. App Service's own default is 5, shorter than the application's 8-second shutdown.
 - **The Free tier has no Always On.** App Service may unload an app that gets no requests, and the heartbeat stops until the next request starts it again. A paid tier can switch Always On on.
-- **The settings are options on commands.** There is no file in `deploy/` for App Service, as there is none for Cloud Run.
+- **The settings are options on commands.** There is no file in `deployment/` for App Service, as there is none for Cloud Run.
 - **The logs** are kept in the app's own log files and read with `az webapp log tail`. Each line is the JSON the application wrote, behind App Service's own timestamp.
 - **The app pulls its image as a managed identity.** The registry's admin password stays off.
 - **The service is public**: anyone with its address can call every route.

@@ -29,11 +29,11 @@ There is nothing else to set up: no database to install, no secret to create, no
 Build and test the solution. Expect 0 warnings, 0 errors and every test passing; warnings are errors in this solution.
 
 ```bash
-dotnet build "src/Multi-Cloud Container Solution.slnx"
+dotnet build "application/Multi-Cloud Container Solution.slnx"
 ```
 
 ```bash
-dotnet test "src/Multi-Cloud Container Solution.slnx"
+dotnet test "application/Multi-Cloud Container Solution.slnx"
 ```
 
 Build the image from the `Dockerfile` at the repository root. The tests do not run inside the image build.
@@ -47,7 +47,7 @@ docker build --platform linux/amd64 --tag multi-cloud-dotnet-container:local .
 ### With dotnet run
 
 ```bash
-Heartbeat__WaitInSeconds=15 dotnet run --project src/MultiCloud.Application.Web
+Heartbeat__WaitInSeconds=15 dotnet run --project application/MultiCloud.Application.Web
 ```
 
 The application listens on <http://localhost:5080>, the launch profile's port, in the Development environment. `Heartbeat__WaitInSeconds=15` makes a heartbeat appear every 15 seconds instead of every 10 minutes. Stop it with Ctrl+C.
@@ -62,7 +62,7 @@ The application listens on <http://localhost:8080> in the Production environment
 
 ### Settings
 
-Every setting has its default in `src/MultiCloud.Application.Web/appsettings.json` and is overridden by an environment variable, with `__` standing for `:`. None is a secret.
+Every setting has its default in `application/MultiCloud.Application.Web/appsettings.json` and is overridden by an environment variable, with `__` standing for `:`. None is a secret.
 
 | Environment variable | Default | Meaning |
 |---|---|---|

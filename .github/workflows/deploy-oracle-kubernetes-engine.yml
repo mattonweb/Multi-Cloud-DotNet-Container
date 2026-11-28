@@ -1,5 +1,5 @@
 # Deploy to Oracle Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Oracle's
-# registry, apply the manifests in deploy/oracle-kubernetes-engine/ with that digest, and check the new pod answers
+# registry, apply the manifests in deployment/oracle-kubernetes-engine/ with that digest, and check the new pod answers
 # through Oracle's load balancer. These are the steps in docs/INSTALL-oracle-oke.md, automated (docs/SDD.md sections
 # 16 and 22).
 #
@@ -175,9 +175,9 @@ jobs:
 
           # The same commands as the Run steps in docs/INSTALL-oracle-oke.md. Applying them again changes only what
           # differs, so a run with the image already deployed leaves the pod as it is.
-          kubectl apply -f deploy/oracle-kubernetes-engine/namespace.yaml
-          envsubst '$IMAGE' < deploy/oracle-kubernetes-engine/deployment.yaml | kubectl apply -f -
-          kubectl apply -f deploy/oracle-kubernetes-engine/service.yaml
+          kubectl apply -f deployment/oracle-kubernetes-engine/namespace.yaml
+          envsubst '$IMAGE' < deployment/oracle-kubernetes-engine/deployment.yaml | kubectl apply -f -
+          kubectl apply -f deployment/oracle-kubernetes-engine/service.yaml
           kubectl rollout status "deployment/$APP" -n "$NAMESPACE" --timeout=10m
 
           # The pods of the deployment's current revision, which the check below expects an answer from.
@@ -252,7 +252,7 @@ jobs:
             echo "The platform should be 'Kubernetes'." >&2
             exit 1
           fi
-          # deploy/oracle-kubernetes-engine/service.yaml asks Oracle's load balancer to read HTTP, so that it hands
+          # deployment/oracle-kubernetes-engine/service.yaml asks Oracle's load balancer to read HTTP, so that it hands
           # the application the caller's address. A private address here means the load balancer is only passing bytes
           # along (docs/SDD.md section 22).
           private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'

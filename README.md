@@ -24,7 +24,7 @@ The container base images, Entity Framework Core, and the Microsoft.Extensions a
 
 ## HTTP API
 
-All routes use lowercase URLs. The request collection in `src/MultiCloud.Application.Web/MultiCloud.Application.Web.http` contains an example request for every supported route and HTTP method.
+All routes use lowercase URLs. The request collection in `application/MultiCloud.Application.Web/MultiCloud.Application.Web.http` contains an example request for every supported route and HTTP method.
 
 | Method  | Route                | Response                                                                                                                                   |
 | ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -109,21 +109,21 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 
 ### Source, design, and license
 
-- [`src/`](src/) — The .NET solution: the web application, two adapters, the heartbeat, and the unit tests.
+- [`application/`](application/) — The .NET solution: the web application, two adapters, the heartbeat, and the unit tests.
 - [Solution design](docs/SDD.md) — What was built, and why.
 - [LICENSE](LICENSE) — MIT.
 
 ### Container and deployment assets
 
 - `Dockerfile` and `.dockerignore` — The container image definition and build exclusions.
-- `deploy/google-cloud-run/` — Empty on purpose. Cloud Run takes its settings as options on the deploy command.
-- `deploy/google-kubernetes-engine/` — Kubernetes manifests for Google Kubernetes Engine.
-- `deploy/amazon-elastic-container-service/` — ECS task definition for AWS Fargate.
-- `deploy/azure-container-apps/` — Container app definition for Azure Container Apps.
-- `deploy/azure-app-service/` — Empty on purpose. App Service takes its settings as options on its commands.
-- `deploy/azure-kubernetes-service/` — Kubernetes manifests for Azure Kubernetes Service.
-- `deploy/oracle-kubernetes-engine/` — Kubernetes manifests for Oracle Kubernetes Engine.
-- `deploy/amazon-elastic-kubernetes-service/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
+- `deployment/google-cloud-run/` — Empty on purpose. Cloud Run takes its settings as options on the deploy command.
+- `deployment/google-kubernetes-engine/` — Kubernetes manifests for Google Kubernetes Engine.
+- `deployment/amazon-elastic-container-service/` — ECS task definition for AWS Fargate.
+- `deployment/azure-container-apps/` — Container app definition for Azure Container Apps.
+- `deployment/azure-app-service/` — Empty on purpose. App Service takes its settings as options on its commands.
+- `deployment/azure-kubernetes-service/` — Kubernetes manifests for Azure Kubernetes Service.
+- `deployment/oracle-kubernetes-engine/` — Kubernetes manifests for Oracle Kubernetes Engine.
+- `deployment/amazon-elastic-kubernetes-service/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
 - [`.github/workflows/`](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows) — GitHub Actions workflows:
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.

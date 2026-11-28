@@ -10,20 +10,21 @@ WORKDIR /src
 
 # The house build settings and style first, so the analyzers behave here as they do on a developer machine, with
 # warnings as errors in both.
-COPY src/Directory.Build.props src/.editorconfig ./
+COPY application/Directory.Build.props application/.editorconfig ./
 
 # The project files alone, then the restore, so a change to the source does not repeat the restore.
-COPY src/MultiCloud.Adapter.Notes/MultiCloud.Adapter.Notes.csproj MultiCloud.Adapter.Notes/
-COPY src/MultiCloud.Adapter.Platform/MultiCloud.Adapter.Platform.csproj MultiCloud.Adapter.Platform/
-COPY src/MultiCloud.Orchestrator.Heartbeat/MultiCloud.Orchestrator.Heartbeat.csproj MultiCloud.Orchestrator.Heartbeat/
-COPY src/MultiCloud.Application.Web/MultiCloud.Application.Web.csproj MultiCloud.Application.Web/
+COPY application/MultiCloud.Adapter.Notes/MultiCloud.Adapter.Notes.csproj MultiCloud.Adapter.Notes/
+COPY application/MultiCloud.Adapter.Platform/MultiCloud.Adapter.Platform.csproj MultiCloud.Adapter.Platform/
+COPY application/MultiCloud.Orchestrator.Heartbeat/MultiCloud.Orchestrator.Heartbeat.csproj \
+    MultiCloud.Orchestrator.Heartbeat/
+COPY application/MultiCloud.Application.Web/MultiCloud.Application.Web.csproj MultiCloud.Application.Web/
 RUN dotnet restore MultiCloud.Application.Web/MultiCloud.Application.Web.csproj
 
 # The source, then the publish. The tests do not run here; they run before the image is built.
-COPY src/MultiCloud.Adapter.Notes/ MultiCloud.Adapter.Notes/
-COPY src/MultiCloud.Adapter.Platform/ MultiCloud.Adapter.Platform/
-COPY src/MultiCloud.Orchestrator.Heartbeat/ MultiCloud.Orchestrator.Heartbeat/
-COPY src/MultiCloud.Application.Web/ MultiCloud.Application.Web/
+COPY application/MultiCloud.Adapter.Notes/ MultiCloud.Adapter.Notes/
+COPY application/MultiCloud.Adapter.Platform/ MultiCloud.Adapter.Platform/
+COPY application/MultiCloud.Orchestrator.Heartbeat/ MultiCloud.Orchestrator.Heartbeat/
+COPY application/MultiCloud.Application.Web/ MultiCloud.Application.Web/
 RUN dotnet publish MultiCloud.Application.Web/MultiCloud.Application.Web.csproj \
     --configuration Release --no-restore --output /app
 

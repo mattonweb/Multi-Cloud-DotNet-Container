@@ -1,6 +1,6 @@
 # Install: Amazon EKS
 
-Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deploy/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 23).
+Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deployment/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](SDD.md), section 23).
 
 ## Before you begin
 
@@ -12,7 +12,7 @@ These instructions have no placeholders to fill in. The commands look up your AW
 - **`kubectl`**, the Kubernetes command-line tool. Docker Desktop includes it. Check with `kubectl version --client`.
 - **The same bash terminal as the ECS guide.** On Windows that is **Git Bash**, opened from the Start menu; that guide's prerequisites say how to paste into it.
 
-**All commands in this guide run in that bash terminal, on your own computer**, from your clone of this repository, because the Run steps read the files in `deploy/amazon-elastic-kubernetes-service/`. Open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
+**All commands in this guide run in that bash terminal, on your own computer**, from your clone of this repository, because the Run steps read the files in `deployment/amazon-elastic-kubernetes-service/`. Open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
 
 Shell variables are lost when you close the terminal. At the start of every session, run the four commands under **Every terminal session** in the ECS guide. This guide uses the variables they set: `ACCOUNT_ID`, `REGISTRY` and `SUBNETS`.
 
@@ -95,25 +95,25 @@ Nothing is built here. EKS runs an image that is already in your ECR repository.
 1. **Create the node pool**, the rule that says which machines the cluster may start. Expect a line ending `created`.
 
    ```bash
-   kubectl apply -f deploy/amazon-elastic-kubernetes-service/nodepool.yaml
+   kubectl apply -f deployment/amazon-elastic-kubernetes-service/nodepool.yaml
    ```
 
 2. **Create the namespace.** A namespace is a folder inside the cluster for everything that belongs to this app.
 
    ```bash
-   kubectl apply -f deploy/amazon-elastic-kubernetes-service/namespace.yaml
+   kubectl apply -f deployment/amazon-elastic-kubernetes-service/namespace.yaml
    ```
 
 3. **Create the app.** `envsubst` fills in `${IMAGE}`; the image's address holds your account's ID, so it is never written into the file.
 
    ```bash
-   envsubst '$IMAGE' < deploy/amazon-elastic-kubernetes-service/deployment.yaml | kubectl apply -f -
+   envsubst '$IMAGE' < deployment/amazon-elastic-kubernetes-service/deployment.yaml | kubectl apply -f -
    ```
 
 4. **Create the service and the way in.** Expect four lines ending `created`: the service, the two objects that describe the load balancer, and the Ingress that asks for it.
 
    ```bash
-   kubectl apply -f deploy/amazon-elastic-kubernetes-service/service.yaml -f deploy/amazon-elastic-kubernetes-service/ingress.yaml
+   kubectl apply -f deployment/amazon-elastic-kubernetes-service/service.yaml -f deployment/amazon-elastic-kubernetes-service/ingress.yaml
    ```
 
 5. **Wait for the pod.** The first time, the cluster has no node, so EKS starts one, which takes a few minutes. Expect `successfully rolled out`.
@@ -137,7 +137,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
-2. **Deploy to AWS EKS** — Copies the published image into ECR, keeping its digest. It then applies the files in `deploy/amazon-elastic-kubernetes-service/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
+2. **Deploy to AWS EKS** — Copies the published image into ECR, keeping its digest. It then applies the files in `deployment/amazon-elastic-kubernetes-service/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
 
 The cluster must already exist, as created in the one-time setup above. The workflow creates the node pool, namespace, deployment, service and Ingress if they are missing.
 
@@ -156,8 +156,8 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 - **The platform** is the Kubernetes row of the table in [SDD.md](SDD.md) section 5: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Amazon's. It is what GKE, AKS and OKE report.
 - **AWS runs the nodes.** In EKS Auto Mode there is no node to create, size or patch: the cluster starts one when a pod needs it, as GKE's Autopilot does. AKS and OKE each needed a node chosen by hand.
-- **The node's size is named in a file.** `deploy/amazon-elastic-kubernetes-service/nodepool.yaml` allows two small sizes, and the cluster is created without AWS's general-purpose pool, which may pick others. A new AWS account on the Free plan may start only a short list of sizes, and both of these are on it.
-- **The cluster makes the load balancer.** On ECS the load balancer, its target group and its listener were three commands. Here the Ingress in `deploy/amazon-elastic-kubernetes-service/ingress.yaml` asks for one, and the cluster creates the same kind of load balancer from it.
+- **The node's size is named in a file.** `deployment/amazon-elastic-kubernetes-service/nodepool.yaml` allows two small sizes, and the cluster is created without AWS's general-purpose pool, which may pick others. A new AWS account on the Free plan may start only a short list of sizes, and both of these are on it.
+- **The cluster makes the load balancer.** On ECS the load balancer, its target group and its listener were three commands. Here the Ingress in `deployment/amazon-elastic-kubernetes-service/ingress.yaml` asks for one, and the cluster creates the same kind of load balancer from it.
 - **The subnets need a tag.** EKS places a public load balancer only in subnets tagged `kubernetes.io/role/elb`.
 - **HTTPS is not set up.** The load balancer answers plain HTTP on its public name and forwards it to the pod; HTTPS would need a domain and a certificate.
 - **One forwarded entry.** The load balancer appends the caller's address to `X-Forwarded-For`, one entry, as on ECS, so nothing sets `ForwardedHeaders__ForwardLimit`; the default of 1 applies.

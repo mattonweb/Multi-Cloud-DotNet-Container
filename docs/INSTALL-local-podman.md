@@ -47,11 +47,11 @@ The clone, as in [INSTALL-local-docker.md](INSTALL-local-docker.md). There is no
 Build and test the solution first; that part does not involve a container tool.
 
 ```bash
-dotnet build "src/Multi-Cloud Container Solution.slnx"
+dotnet build "application/Multi-Cloud Container Solution.slnx"
 ```
 
 ```bash
-dotnet test "src/Multi-Cloud Container Solution.slnx"
+dotnet test "application/Multi-Cloud Container Solution.slnx"
 ```
 
 Build the image from the same `Dockerfile`. The command differs from Docker's by one word.
@@ -76,7 +76,7 @@ The application listens on <http://localhost:8080> in the Production environment
 
 | File | Change under Podman |
 |---|---|
-| `src/**`, all the C# | None. The application decides it is in a container from `DOTNET_RUNNING_IN_CONTAINER`, which Microsoft's base image sets, not Docker |
+| `application/**`, all the C# | None. The application decides it is in a container from `DOTNET_RUNNING_IN_CONTAINER`, which Microsoft's base image sets, not Docker |
 | `Dockerfile` | None. Podman builds a file named `Dockerfile` as it is. Its own name for the file is `Containerfile`; it reads either, so there is nothing to rename |
 | `.dockerignore` | None. Podman reads `.containerignore`, or `.dockerignore` when there is no `.containerignore`, with the same syntax |
 
