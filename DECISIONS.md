@@ -163,9 +163,3 @@ File and folder names spell out what they are, such as `deploy-amazon-elastic-ku
 Everything about one platform is in its folder under `deployment/`: a `README.md` that explains the settings files, an `INSTALL.md` with the steps, and the settings files. A platform with no settings file still has a folder, and its `README.md` says why.
 
 **Why:** A reader finds everything about a platform in one place.
-
-### D27. Documents describe the repository as it is
-
-No document records who made a change, when it was made, or the order the work was done in.
-
-**Why:** The git history holds that. A document that mixes history with description goes out of date.
