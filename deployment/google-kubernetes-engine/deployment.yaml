@@ -1,4 +1,4 @@
-# The application on Google Kubernetes Engine: one pod running the published image, unchanged (docs/SDD.md section 16).
+# The application on Google Kubernetes Engine: one pod running the published image, unchanged (DECISIONS.md, D10).
 #
 # ${IMAGE} is filled in when the file is applied, with envsubst, because the image's address holds the project's ID,
 # which stays out of this repository. Everything that differs from the other platforms is a setting here, never code.

@@ -9,7 +9,7 @@ using MultiCloud.Application.Web.Models;
 using MultiCloud.Orchestrator.Heartbeat.Configuration;
 
 /// <summary>
-/// Reads the settings in docs/SDD.md section 8 from configuration, and stops the application at startup, with a
+/// Reads the settings in application/README.md from configuration, and stops the application at startup, with a
 /// message that names the setting, when one is missing or out of range.
 /// </summary>
 /// <remarks>

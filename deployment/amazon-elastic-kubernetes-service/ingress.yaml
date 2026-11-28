@@ -1,5 +1,5 @@
 # The way in from the internet on EKS: an Ingress, which EKS Auto Mode turns into an Application Load Balancer with a
-# public name (docs/SDD.md section 22; DECISIONS.md, D18). It is the proxy in front of the container, the same kind of
+# public name (DECISIONS.md, D18). It is the proxy in front of the container, the same kind of
 # load balancer the ECS install makes by hand; here the cluster makes it from this file. Plain HTTP on a public name;
 # HTTPS would need a domain and a certificate.
 #

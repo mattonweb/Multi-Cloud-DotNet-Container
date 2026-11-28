@@ -1,7 +1,7 @@
 # Deploy to Google Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Artifact
 # Registry, apply the manifests in deployment/google-kubernetes-engine/ with that digest, and check the new pod
 # answers through Google's load balancer. These are the steps in deployment/google-kubernetes-engine/INSTALL.md,
-# automated (docs/SDD.md sections 15 and 16).
+# automated (DECISIONS.md, D9 and D10).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Google through Workload Identity Federation, as Deploy to Google Cloud

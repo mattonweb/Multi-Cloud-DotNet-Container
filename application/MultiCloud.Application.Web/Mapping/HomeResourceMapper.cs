@@ -13,7 +13,7 @@ using MultiCloud.Application.Web.Models;
 internal static class HomeResourceMapper
 {
     /// <summary>
-    /// The GET routes a person can try, in the order docs/SDD.md section 3.1 lists them.
+    /// The GET routes a person can try, in the order application/README.md lists them.
     /// </summary>
     private static readonly string[] Routes =
     [

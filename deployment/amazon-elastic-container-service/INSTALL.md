@@ -1,6 +1,6 @@
 # Install: AWS ECS on Fargate
 
-Deploys the published container image, unchanged, to Amazon ECS on AWS Fargate. The deployment uses one task, the task definition in `deployment/amazon-elastic-container-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](../../docs/SDD.md), section 17).
+Deploys the published container image, unchanged, to Amazon ECS on AWS Fargate. The deployment uses one task, the task definition in `deployment/amazon-elastic-container-service/`, and an Application Load Balancer that gives the app a public address ([DECISIONS.md](../../DECISIONS.md), D12).
 
 ## Before you begin
 
@@ -252,7 +252,7 @@ To read the app's logs, run `aws logs tail /ecs/multi-cloud --since 15m --format
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to AWS ECS** — Copies the published image into ECR, keeping its digest. It then registers the file in `deployment/amazon-elastic-container-service/` with that digest as a new revision, points the service at it, waits until the new task has replaced the old one, and checks through the load balancer that the new task answers.
@@ -272,7 +272,7 @@ Everything the one-time setup creates, and the service from the Run steps, must 
 
 ## What is different here
 
-- **The platform** is the AWS ECS row of the table in [SDD.md](../../docs/SDD.md) section 4: ECS sets `ECS_CONTAINER_METADATA_URI_V4` and `AWS_REGION`, so the application reports "AWS ECS", `aws`, `aws_ecs` and the region, with no service, revision or instance.
+- **The platform** is the AWS ECS row of the platform table in [the application's README](../../application/README.md#platform-detection): ECS sets `ECS_CONTAINER_METADATA_URI_V4` and `AWS_REGION`, so the application reports "AWS ECS", `aws`, `aws_ecs` and the region, with no service, revision or instance.
 - **The commands run on your own computer, not in the cloud's terminal.** AWS CloudShell stays closed until AWS has verified a new account, and that can take much longer than AWS says. The AWS CLI signs in from your computer with `aws login` and stores no long-lived key.
 - **The image is copied with Docker's `buildx`**, from your computer. Nothing is pulled to your computer or run on it; the copy goes registry to registry.
 - **HTTPS is not set up.** The load balancer answers plain HTTP on its public name and forwards it to the task; HTTPS would need a domain and a certificate.

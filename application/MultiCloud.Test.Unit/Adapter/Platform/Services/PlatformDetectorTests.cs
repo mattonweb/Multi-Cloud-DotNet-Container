@@ -10,7 +10,7 @@ using MultiCloud.Adapter.Platform.Services;
 /// Contains unit tests for verifying the behavior of the <see cref="PlatformDetector"/> class.
 /// </summary>
 /// <remarks>
-/// One test per row of the platform table in docs/SDD.md section 4, then the order the rows are checked in and the
+/// One test per row of the platform table in application/README.md, then the order the rows are checked in and the
 /// values a platform leaves out. The variable names are the table's; they are unverified against the real platforms
 /// until each cloud deployment checks its own row.
 /// </remarks>

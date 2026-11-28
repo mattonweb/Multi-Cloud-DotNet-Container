@@ -12,7 +12,7 @@ The application includes:
 - **An in-memory Notes API** that accepts all supported HTTP methods, allowing you to verify that firewalls, ingress rules, and network policies permit the expected HTTP traffic.
 - **A JSON root endpoint** that reports the application's view of its current runtime environment. No HTML pages are served; the application is entirely API-driven.
 
-To build it, test it and run it on your own computer, follow [Local development with Docker](../deployment/local-docker/INSTALL.md). The [solution design](../docs/SDD.md) explains what was built, and why.
+To build it, test it and run it on your own computer, follow [Local development with Docker](../deployment/local-docker/INSTALL.md). [DECISIONS.md](../DECISIONS.md) lists the choices behind it, and the reason for each.
 
 ## In this folder
 
@@ -79,3 +79,54 @@ Application settings are defined in [`appsettings.json`](MultiCloud.Application.
 |`Notes__DatabaseName`|`Notes`|Name of the in-memory database|
 |`Serilog__*`|Console, JSON, `Information`|Logging configuration, including minimum levels and sinks|
 |`PORT`|Not set|Listening port supplied by the hosting platform, when applicable|
+
+## Platform detection
+
+When it starts, the application works out where it is running. It reads environment variables only, in the order below, and stops at the first one that is set. It makes no network call.
+
+| Order | Variable that is set | Platform name | `cloud.provider` / `cloud.platform` | Other values it reads |
+|---|---|---|---|---|
+| 1 | `K_SERVICE` | Google Cloud Run | `gcp` / `gcp_cloud_run` | Service `K_SERVICE`, revision `K_REVISION` |
+| 2 | `ECS_CONTAINER_METADATA_URI_V4` | AWS ECS | `aws` / `aws_ecs` | Region `AWS_REGION` |
+| 3 | `CONTAINER_APP_NAME` | Azure Container Apps | `azure` / `azure.container_apps` | Service `CONTAINER_APP_NAME`, revision `CONTAINER_APP_REVISION`, instance `CONTAINER_APP_REPLICA_NAME` |
+| 4 | `WEBSITE_SITE_NAME` | Azure App Service | `azure` / `azure.app_service` | Service `WEBSITE_SITE_NAME`, region `REGION_NAME`, instance `WEBSITE_INSTANCE_ID` |
+| 5 | `KUBERNETES_SERVICE_HOST` | Kubernetes | none | Instance `HOSTNAME`, which is the pod's name |
+| 6 | `DOTNET_RUNNING_IN_CONTAINER` | Container, platform not identified | none | Instance `HOSTNAME` |
+| 7 | none of the above | Local process | none | Instance: the machine's name |
+
+The platform name appears in the answer from `GET /` and in the `X-Platform` response header. The two cloud values are the names OpenTelemetry defines, and they go on every log line. A row with no standard value leaves them out ([DECISIONS.md](../DECISIONS.md), D3).
+
+- **Azure Container Apps is checked before Kubernetes.** Container Apps runs on Kubernetes, so its containers have `KUBERNETES_SERVICE_HOST` set as well.
+- **All four Kubernetes services report "Kubernetes".** Nothing in a pod's environment says which cloud the cluster belongs to.
+
+## Heartbeat
+
+A background task writes a heartbeat line to the log. It shows that log lines are reaching the log system, and it tells one run of the application from the next.
+
+| Kind | When | Sequence number |
+|---|---|---|
+| `Started` | Once, as soon as the application starts | 0 |
+| `Running` | Every `Heartbeat__WaitInSeconds` seconds after that | 1, 2, 3, and so on |
+| `Stopping` | Once, when the application is told to stop | The next number |
+
+- **A gap in the sequence numbers means a log line was lost.**
+- **A `Stopping` line is written only on a polite shutdown.** A container that is killed writes none. A `Started` line from a new run, with no `Stopping` line from the run before, is the sign of that.
+
+## Log lines
+
+The application writes each log line to the console as one JSON object. Every platform collects the console.
+
+Each line has `time`, `severity`, and `message`. `severity` is one of `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. A line about a failure also has `exception`.
+
+Every line also carries these properties. The names are the ones OpenTelemetry defines, so a log system that knows them recognizes them.
+
+| Property | Value |
+|---|---|
+| `service.name` | `multi-cloud-dotnet-container` |
+| `service.version` | The application's version |
+| `service.instance.id` | The session identifier |
+| `deployment.environment.name` | The environment's name, such as `Production` |
+| `cloud.provider`, `cloud.platform`, `cloud.region` | From platform detection, when known |
+| `host.name` | The machine's name. In a container, this is the container's host name |
+
+A session is one run of one copy of the application. Its identifier is on every log line and in the `X-Session-Id` response header, so a response can be matched to the log lines of the copy that sent it.

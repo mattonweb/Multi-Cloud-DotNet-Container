@@ -1,6 +1,6 @@
 # Install: Azure Container Apps
 
-Deploys the published container image, unchanged, to Azure Container Apps. The image is copied from GitHub Container Registry (`ghcr.io`) into Azure Container Registry, and the app is created from the file in `deployment/azure-container-apps/` ([SDD.md](../../docs/SDD.md), section 18).
+Deploys the published container image, unchanged, to Azure Container Apps. The image is copied from GitHub Container Registry (`ghcr.io`) into Azure Container Registry, and the app is created from the file in `deployment/azure-container-apps/` ([DECISIONS.md](../../DECISIONS.md), D13).
 
 ## Before you begin
 
@@ -28,7 +28,7 @@ cd Multi-Cloud-DotNet-Container
 
 After that, open the directory with `cd Multi-Cloud-DotNet-Container` and run `git pull` to get the latest changes.
 
-The clone is for one settings file, `deployment/azure-container-apps/container-app.yaml`, which tells Azure how to run the image. Nothing is built in Cloud Shell, and the source code in the clone is not used. [HOW-DEPLOYMENT-WORKS.md](../../docs/HOW-DEPLOYMENT-WORKS.md) explains how the pieces fit together.
+The clone is for one settings file, `deployment/azure-container-apps/container-app.yaml`, which tells Azure how to run the image. Nothing is built in Cloud Shell, and the source code in the clone is not used. [DIAGRAM.md](../../DIAGRAM.md) shows how the pieces fit together.
 
 Shell variables are scoped to the current Cloud Shell session. Set this one at the start of every session, because most steps use it:
 
@@ -152,7 +152,7 @@ az containerapp update --name multi-cloud --resource-group multi-cloud --image $
 
 ## Publish and deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.6`.
 2. **Deploy to Azure Container Apps** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing `multi-cloud` app as a new revision. It then waits until the new revision answers.
@@ -172,7 +172,7 @@ The app must already exist, as created in the manual steps above. The deploy wor
 
 ## What is different here
 
-- **The platform** is row 3 of the table in [SDD.md](../../docs/SDD.md) section 4: Container Apps sets `CONTAINER_APP_NAME`, `CONTAINER_APP_REVISION` and `CONTAINER_APP_REPLICA_NAME`, so the application reports "Azure Container Apps", `azure`, `azure.container_apps`, the app, the revision and the replica, and no region. An image published before 2026-11-27, such as `2026.1111.5`, does not know this row. It reports "Kubernetes", because Container Apps runs on Kubernetes and sets Kubernetes's variable too.
+- **The platform** is row 3 of the platform table in [the application's README](../../application/README.md#platform-detection): Container Apps sets `CONTAINER_APP_NAME`, `CONTAINER_APP_REVISION` and `CONTAINER_APP_REPLICA_NAME`, so the application reports "Azure Container Apps", `azure`, `azure.container_apps`, the app, the revision and the replica, and no region. An image published before 2026-11-27, such as `2026.1111.5`, does not know this row. It reports "Kubernetes", because Container Apps runs on Kubernetes and sets Kubernetes's variable too.
 - **HTTPS ends at Azure's ingress**, on a name and a certificate Azure provides, as on Cloud Run. The container gets plain HTTP on port 8080. A caller who uses plain HTTP is redirected to HTTPS.
 - **One forwarded entry.** The ingress supplies one entry of `X-Forwarded-For`, the caller's address, so the default `ForwardedHeaders__ForwardLimit` of 1 applies and nothing sets it.
 - **The port** is the image's own 8080; nothing sets `PORT`.

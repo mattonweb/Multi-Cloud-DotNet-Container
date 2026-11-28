@@ -1,5 +1,5 @@
 # The one image for every environment. The code and the image are identical everywhere; everything that differs
-# between environments is an environment variable or a platform setting (docs/SDD.md section 9).
+# between environments is an environment variable or a platform setting (DECISIONS.md, D19).
 #
 # Build it for linux/amd64 from the repository root:
 #   docker build --platform linux/amd64 --tag multi-cloud-dotnet-container:local .

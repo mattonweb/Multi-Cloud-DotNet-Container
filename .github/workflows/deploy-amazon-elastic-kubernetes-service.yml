@@ -1,7 +1,7 @@
 # Deploy to AWS EKS: copy a published image, by digest, from GitHub Container Registry into ECR, apply the manifests
 # in deployment/amazon-elastic-kubernetes-service/ with that digest, and check the new pod answers through the load
 # balancer. These are the Build and Run steps in deployment/amazon-elastic-kubernetes-service/INSTALL.md, automated
-# (docs/SDD.md sections 15 and 22).
+# (DECISIONS.md, D9 and D18).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to AWS as Deploy to AWS ECS does, with GitHub's own short-lived token and
@@ -228,7 +228,7 @@ jobs:
             exit 1
           fi
           # The load balancer hands the application the caller's address in X-Forwarded-For. A private address here
-          # means the application reported the load balancer's own address instead (docs/SDD.md section 22).
+          # means the application reported the load balancer's own address instead (DECISIONS.md, D11).
           private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
           if [[ "$remote" =~ $private_ranges ]]; then
             echo "The reported address is not the caller's; check the forwarded headers." >&2

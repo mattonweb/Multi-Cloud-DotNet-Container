@@ -6,7 +6,7 @@ using MultiCloud.Adapter.Platform.Contracts;
 using MultiCloud.Adapter.Platform.DTOs;
 
 /// <summary>
-/// The platform table in docs/SDD.md section 4, in the order its rows are checked. A new platform is a new row here.
+/// The platform table in application/README.md, in the order its rows are checked. A new platform is a new row here.
 /// </summary>
 /// <remarks>
 /// The variable names were first written from memory. A local run can prove only the container row; each cloud

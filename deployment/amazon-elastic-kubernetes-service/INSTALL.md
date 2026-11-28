@@ -1,6 +1,6 @@
 # Install: Amazon EKS
 
-Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deployment/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([SDD.md](../../docs/SDD.md), section 22).
+Deploys the published container image, unchanged, to Amazon Elastic Kubernetes Service (EKS). The deployment uses a cluster in EKS Auto Mode, the Kubernetes files in `deployment/amazon-elastic-kubernetes-service/`, and an Application Load Balancer that gives the app a public address ([DECISIONS.md](../../DECISIONS.md), D18).
 
 ## Before you begin
 
@@ -134,7 +134,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to AWS EKS** — Copies the published image into ECR, keeping its digest. It then applies the files in `deployment/amazon-elastic-kubernetes-service/` with that digest, waits for the rollout, and checks through the load balancer that a new pod answers.
@@ -154,7 +154,7 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 ## What is different here
 
-- **The platform** is the Kubernetes row of the table in [SDD.md](../../docs/SDD.md) section 4: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Amazon's. It is what GKE, AKS and OKE report.
+- **The platform** is the Kubernetes row of the platform table in [the application's README](../../application/README.md#platform-detection): "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Amazon's. It is what GKE, AKS and OKE report.
 - **AWS runs the nodes.** In EKS Auto Mode there is no node to create, size or patch: the cluster starts one when a pod needs it, as GKE's Autopilot does. AKS and OKE each needed a node chosen by hand.
 - **The node's size is named in a file.** `deployment/amazon-elastic-kubernetes-service/nodepool.yaml` allows two small sizes, and the cluster is created without AWS's general-purpose pool, which may pick others. A new AWS account on the Free plan may start only a short list of sizes, and both of these are on it.
 - **The cluster makes the load balancer.** On ECS the load balancer, its target group and its listener were three commands. Here the Ingress in `deployment/amazon-elastic-kubernetes-service/ingress.yaml` asks for one, and the cluster creates the same kind of load balancer from it.
@@ -166,3 +166,5 @@ The cluster must already exist, as created in the one-time setup above. The work
 - **A stopped pod gets 30 seconds**, longer than the application's 8-second shutdown, so it writes its `Stopping` heartbeat.
 - **The node pulls from ECR as its own role**, which holds AWS's pull-only policy. No password is stored.
 - **You are the cluster's administrator because you created it.** EKS gives the identity that creates a cluster full access to it; anyone else needs an access entry.
+- **A rollout can lose a request.** In one test the pod was replaced while `/healthz/ping` was called once a second through the load balancer. Of 150 calls, 149 answered and one got no answer. Nothing in these files makes the rollout wait until the load balancer has checked the new pod, so the old pod can stop a moment early. A service that must not lose a request would run two pods and make the rollout wait.
+- **The node does not show in a plain list of machines.** `aws ec2 describe-instances` with no filter returns nothing while the node runs. The node answers when asked for by its ID, which `kubectl get nodeclaims` shows. An empty list does not mean the account runs no machine.

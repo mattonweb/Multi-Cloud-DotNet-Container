@@ -1,7 +1,7 @@
 # Deploy to Azure Container Apps: copy a published image, by digest, from GitHub Container Registry into Azure
 # Container Registry, give that digest to the existing container app as a new revision, and check the new revision
-# answers. These are the steps in deployment/azure-container-apps/INSTALL.md, automated (docs/SDD.md sections 15 and
-# 18).
+# answers. These are the steps in deployment/azure-container-apps/INSTALL.md, automated (DECISIONS.md, D9 and
+# D13).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead. It signs in to Azure with GitHub's own short-lived token, so no Azure key is stored

@@ -35,3 +35,10 @@ Seven of the eight deploy workflows store no cloud key. GitHub issues a short-li
 ## Before the first run
 
 The platform has to exist first. Follow its `INSTALL.md` once by hand. The comment at the top of each workflow file lists what else the workflow needs, including the repository secrets that hold the cloud account's identifiers.
+
+## What has not been tested
+
+Every workflow has passed. Two cases have not been shown on every platform:
+
+- **A newly published image.** On six of the eight platforms, the passing run redeployed an image the platform already held: Amazon Elastic Container Service, Amazon Elastic Kubernetes Service, Azure Container Apps, Azure App Service, Azure Kubernetes Service, and Oracle Kubernetes Engine.
+- **A failed deploy.** No run has had to stop a bad image or roll one back.

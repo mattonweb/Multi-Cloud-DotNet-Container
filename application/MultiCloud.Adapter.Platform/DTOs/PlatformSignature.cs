@@ -3,7 +3,7 @@ namespace MultiCloud.Adapter.Platform.DTOs;
 using MultiCloud.Adapter.Platform.Contracts;
 
 /// <summary>
-/// One row of the platform table in docs/SDD.md section 4: the variable that identifies a platform, what the platform
+/// One row of the platform table in application/README.md: the variable that identifies a platform, what the platform
 /// is called, and which variables supply its other values.
 /// </summary>
 internal sealed record PlatformSignature

@@ -38,7 +38,7 @@ A container packages an application with everything it needs to run, so it runs 
 4. **[Container Registry](#container-registry)** — where the image is stored.
 5. **[Continuous Delivery (CD) Workflows](#continuous-delivery-cd-workflows)** — the automation that publishes the image and deploys it.
 
-The application and the image are the same on every platform. Only the deployment configuration changes.
+The application and the image are the same on every platform. Only the deployment configuration changes. [DIAGRAM.md](DIAGRAM.md) shows how the parts fit together, and where to start.
 
 ## Application
 

@@ -1,6 +1,6 @@
 # Install: Azure Kubernetes Service
 
-Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deployment/azure-kubernetes-service/`, and a gateway that gives the app a public address ([SDD.md](../../docs/SDD.md), section 20).
+Deploys the published container image, unchanged, to Azure Kubernetes Service (AKS). The deployment uses a one-node cluster, the Kubernetes files in `deployment/azure-kubernetes-service/`, and a gateway that gives the app a public address ([DECISIONS.md](../../DECISIONS.md), D15).
 
 ## Before you begin
 
@@ -114,7 +114,7 @@ To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud 
 
 ## Deploy with GitHub Actions
 
-Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](../../docs/SDD.md), section 15).
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
 1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
 2. **Deploy to Azure Kubernetes Service** — Copies the published image into your Azure Container Registry, keeping its digest. It then applies the files in `deployment/azure-kubernetes-service/` with that digest, waits for the rollout, and checks through the gateway that a new pod answers.
@@ -134,7 +134,7 @@ The cluster must already exist, as created in the one-time setup above. The work
 
 ## What is different here
 
-- **The platform** is the Kubernetes row of the table in [SDD.md](../../docs/SDD.md) section 4: "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Azure's. It is what GKE reports.
+- **The platform** is the Kubernetes row of the platform table in [the application's README](../../application/README.md#platform-detection): "Kubernetes", with the pod's name as the instance, and no cloud provider or platform, because nothing in a pod's environment says the cluster is Azure's. It is what GKE reports.
 - **The cluster needs a 4-core node.** AKS does not allow a smaller machine, or a burstable one, for a cluster's first node. GKE's Autopilot asks for no node at all.
 - **A Gateway, not an Ingress.** GKE's files use an Ingress. Microsoft supports its Ingress controller only through November 2026 and points to the Gateway API in its place, so `deployment/azure-kubernetes-service/` has a Gateway and a route.
 - **HTTPS is not set up.** The gateway answers plain HTTP on a public address and forwards it to the pod; HTTPS would need a domain and a certificate.

@@ -1,7 +1,7 @@
 # Deploy to Oracle Kubernetes Engine: copy a published image, by digest, from GitHub Container Registry into Oracle's
 # registry, apply the manifests in deployment/oracle-kubernetes-engine/ with that digest, and check the new pod
 # answers through Oracle's load balancer. These are the steps in deployment/oracle-kubernetes-engine/INSTALL.md,
-# automated (docs/SDD.md sections 15 and 21).
+# automated (DECISIONS.md, D9 and D16).
 #
 # Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
 # redeploys that image instead.
@@ -19,6 +19,8 @@
 #   - five repository secrets: OCI_CLI_USER (the user's OCID), OCI_CLI_TENANCY (the tenancy's OCID),
 #     OCI_CLI_FINGERPRINT (the API key's fingerprint), OCI_CLI_KEY_CONTENT (the API key's private key) and
 #     OCI_AUTH_TOKEN (the user's auth token, for the registry).
+# Oracle may refuse a newly uploaded API key for a few minutes, answering NotAuthenticated, and then accept it with
+# nothing changed.
 
 name: Deploy to Oracle Kubernetes Engine
 
@@ -254,7 +256,7 @@ jobs:
           fi
           # deployment/oracle-kubernetes-engine/service.yaml asks Oracle's load balancer to read HTTP, so that it hands
           # the application the caller's address. A private address here means the load balancer is only passing bytes
-          # along (docs/SDD.md section 21).
+          # along (DECISIONS.md, D16).
           private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
           if [ "$remote" = "$address" ] || [[ "$remote" =~ $private_ranges ]]; then
             echo "The reported address is not the caller's; check the service's backend protocol annotation." >&2
