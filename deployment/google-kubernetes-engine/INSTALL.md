@@ -118,4 +118,5 @@ The cluster must already exist, as created in the one-time setup above. The work
 - **The port** is the image's own 8080; nothing sets `PORT`.
 - **Kubernetes probes the application itself**: startup and liveness on `/healthz/ping`, readiness on `/healthz/ready`, which the load balancer's health check follows. None of them appears in the request log.
 - **A stopped pod gets 30 seconds**, longer than the application's 8-second shutdown, so it writes its `Stopping` heartbeat.
+- **A stopping pod keeps answering for 15 seconds.** Google's load balancer needs a few seconds to stop sending requests to a pod that is going away. Without the wait, a deploy workflow's check got `502` right after a rollout. With the wait, the old pod answered a request that arrived at that same moment. The setting is `preStop` in `deployment.yaml`.
 - **The pod runs as the image's non-root user**, with no added privileges.
