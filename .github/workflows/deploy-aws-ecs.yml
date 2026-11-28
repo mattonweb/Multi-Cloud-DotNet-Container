@@ -1,0 +1,257 @@
+# Deploy to AWS ECS: copy a published image, by digest, from GitHub Container Registry into ECR, register the task
+# definition in deploy/aws-ecs/ with that digest, point the service at it, and check the new task answers through the
+# load balancer. These are the Build and Run steps in docs/INSTALL-aws-ecs.md, automated (docs/SDD.md sections 16
+# and 18).
+#
+# Started only by hand (workflow_dispatch). Left blank, the tag is the newest one Publish image pushed; a tag typed in
+# redeploys that image instead. Every run registers a new revision of the task definition, so every run replaces the
+# task, even when the image has not changed.
+#
+# It signs in to AWS with GitHub's own short-lived token, so no AWS key is stored anywhere. The account's ID is a
+# repository secret rather than a variable, so GitHub masks it in this public repository's run logs.
+#
+# What must exist before the first run:
+#   - everything the one-time setup in docs/INSTALL-aws-ecs.md creates, and the service from its Run steps;
+#   - an OpenID Connect provider in IAM for token.actions.githubusercontent.com, with the audience sts.amazonaws.com;
+#   - the IAM role github-deployer, which trusts that provider for this repository's main branch only. It may push to
+#     the one ECR repository, register task definitions, update and read the one service, read its tasks, pass the
+#     task's execution role to ECS, and read the load balancers' names, and nothing else;
+#   - one repository secret: AWS_ACCOUNT_ID (the account's 12-digit ID).
+
+name: Deploy to AWS ECS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The published image's tag, such as 2026.1127.7. Leave blank for the newest one Publish image pushed.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+concurrency:
+  group: deploy-aws-ecs
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      REQUESTED_TAG: ${{ inputs.tag }}
+      IMAGE_NAME: multi-cloud-dotnet-container
+      AWS_REGION: us-east-2
+      CLUSTER: multi-cloud
+      SERVICE: multi-cloud
+      LOAD_BALANCER: multi-cloud
+      DEPLOYER_ROLE: github-deployer
+      EXECUTION_ROLE: multi-cloud-task-execution
+      ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      # The AWS CLI pauses a long answer in a pager unless this is empty.
+      AWS_PAGER: ""
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the tag and name the published image
+        id: name
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$ACCOUNT_ID" ]; then
+            echo "The repository secret AWS_ACCOUNT_ID is not set; the top of this workflow file says what it needs." >&2
+            exit 1
+          fi
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          tag="$REQUESTED_TAG"
+          if [ -z "$tag" ]; then
+            # No tag given: ask ghcr.io for the image's tags and take the newest. <YYYY.MMdd>.<run number> sorts by
+            # date, then run number, so the newest is the last in version order.
+            token="$(curl --silent --show-error --fail --user "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+              "https://ghcr.io/token?scope=repository:$owner/$IMAGE_NAME:pull" | jq -r '.token')"
+            tag="$(curl --silent --show-error --fail --header "Authorization: Bearer $token" \
+              "https://ghcr.io/v2/$owner/$IMAGE_NAME/tags/list?n=1000" \
+              | jq -r '.tags[]' | { grep -E '^[0-9]{4}\.[0-9]{4}\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+            if [ -z "$tag" ]; then
+              echo "No tag was given, and ghcr.io holds no image Publish image pushed. Run Publish image first." >&2
+              exit 1
+            fi
+            echo "No tag was given; deploying the newest published image, $tag."
+          fi
+          if [[ ! "$tag" =~ ^[0-9]{4}\.[0-9]{4}\.[0-9]+$ ]]; then
+            echo "The tag '$tag' is not <YYYY.MMdd>.<run number>, the form Publish image gives." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "source=ghcr.io/$owner/$IMAGE_NAME:$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ env.DEPLOYER_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Copy the image into ECR
+        id: copy
+        env:
+          TAG: ${{ steps.name.outputs.tag }}
+          SOURCE: ${{ steps.name.outputs.source }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # The registry's name holds the account's ID, a secret, so each step builds it rather than passing it as an
+          # output.
+          REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+          TARGET="$REGISTRY/$IMAGE_NAME"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          aws ecr get-login-password | docker login "$REGISTRY" --username AWS --password-stdin
+          source_digest="$(docker buildx imagetools inspect --raw "$SOURCE" | sha256sum | cut -d ' ' -f 1)"
+
+          # A carbon copy, registry to registry: the manifest is copied as it is, so the digest does not change.
+          docker buildx imagetools create --prefer-index=false --tag "$TARGET:$TAG" "$SOURCE"
+          target_digest="$(docker buildx imagetools inspect --raw "$TARGET:$TAG" | sha256sum | cut -d ' ' -f 1)"
+          docker logout ghcr.io
+          docker logout "$REGISTRY"
+          if [ "$source_digest" != "$target_digest" ]; then
+            echo "The copy's digest sha256:$target_digest differs from the published sha256:$source_digest." >&2
+            exit 1
+          fi
+          echo "digest=sha256:$source_digest" >> "$GITHUB_OUTPUT"
+          echo "Copied $TAG to ECR, digest sha256:$source_digest"
+
+      - name: Register the task definition and update the service
+        id: deploy
+        env:
+          TAG: ${{ steps.name.outputs.tag }}
+          DIGEST: ${{ steps.copy.outputs.digest }}
+        run: |
+          command -v envsubst > /dev/null || sudo apt-get install --yes --no-install-recommends gettext-base
+          export IMAGE="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_NAME@$DIGEST"
+          export EXECUTION_ROLE_ARN="arn:aws:iam::$ACCOUNT_ID:role/$EXECUTION_ROLE"
+
+          # The same commands as Run step 1 and the redeploy line in docs/INSTALL-aws-ecs.md. The filled-in copy
+          # holds the account's ID, so it is written outside the checkout and deleted.
+          filled="$RUNNER_TEMP/task-definition.yaml"
+          envsubst '$IMAGE $EXECUTION_ROLE_ARN' < deploy/aws-ecs/task-definition.yaml > "$filled"
+          task_definition="$(aws ecs register-task-definition --cli-input-yaml "file://$filled" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)"
+          rm -f "$filled"
+          revision="${task_definition##*:}"
+
+          # The check below expects an answer from a task that started after this moment.
+          echo "started=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+
+          # ECS starts a task from the new revision, waits for the load balancer to call it healthy, then stops the
+          # old one. If the new task never becomes healthy, the circuit breaker rolls the service back, and the
+          # comparison below fails the run.
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$task_definition" \
+            --query 'service.serviceName' --output text
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+
+          serving="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[0].taskDefinition' --output text)"
+          if [ "$serving" != "$task_definition" ]; then
+            echo "The service runs revision ${serving##*:}, not the new revision $revision; ECS rolled it back." >&2
+            aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+              --query 'services[0].events[:5].message' --output text >&2
+            exit 1
+          fi
+
+          # Every running task of the service must be from the new revision and run the copied digest.
+          tasks="$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" --desired-status RUNNING \
+            --query 'taskArns' --output text)"
+          if [ -z "$tasks" ] || [ "$tasks" = "None" ]; then
+            echo "The service has no running task." >&2
+            exit 1
+          fi
+          # shellcheck disable=SC2086 # the task identifiers are separate arguments
+          described="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks $tasks --output json)"
+          wrong="$(echo "$described" | jq -r --arg definition "$task_definition" --arg digest "$DIGEST" '
+            .tasks[]
+            | select(.taskDefinitionArn != $definition or (.containers[0].imageDigest // "") != $digest)
+            | (.taskArn | split("/") | last)')"
+          if [ -n "$wrong" ]; then
+            echo "Task $wrong does not run revision $revision with $DIGEST." >&2
+            exit 1
+          fi
+          # A task's full identifier holds the account's ID, so only its last part is kept.
+          task_ids="$(echo "$described" | jq -r '[.tasks[].taskArn | split("/") | last] | join(" ")')"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tasks=$task_ids" >> "$GITHUB_OUTPUT"
+          echo "Deployed $TAG as revision $revision of the task definition, task $task_ids, running $DIGEST"
+
+      - name: Check the new task through the load balancer
+        id: check
+        env:
+          STARTED: ${{ steps.deploy.outputs.started }}
+        run: |
+          address="$(aws elbv2 describe-load-balancers --names "$LOAD_BALANCER" \
+            --query 'LoadBalancers[0].DNSName' --output text)"
+          if [ -z "$address" ] || [ "$address" = "None" ]; then
+            echo "No load balancer named $LOAD_BALANCER was found." >&2
+            exit 1
+          fi
+          # The load balancer's public name stays out of this public repository's run logs.
+          echo "::add-mask::$address"
+
+          # ECS reports no instance, so the answer is matched to the new task by its session: a session that began
+          # after the service was updated can only be the new task's.
+          root=""
+          for attempt in $(seq 1 40); do
+            root="$(curl --silent --max-time 10 "http://$address/" || true)"
+            session_started="$(echo "$root" | jq -r '.session.startedOn? // empty' 2> /dev/null || true)"
+            if [ -n "$session_started" ] && [ "$(date -u -d "$session_started" +%s)" -ge "$STARTED" ]; then break; fi
+            echo "Waiting for the new task to answer through the load balancer ($attempt of 40)..."
+            root=""
+            sleep 15
+          done
+          if [ -z "$root" ]; then
+            echo "The new task did not answer through the load balancer within 10 minutes." >&2
+            exit 1
+          fi
+
+          ping="$(curl --silent --show-error --fail "http://$address/healthz/ping")"
+          if [ "$ping" != "up" ]; then
+            echo "/healthz/ping answered '$ping', not 'up'." >&2
+            exit 1
+          fi
+          platform="$(echo "$root" | jq -r '.platform.name')"
+          region="$(echo "$root" | jq -r '.platform.region')"
+          remote="$(echo "$root" | jq -r '.request.remoteAddress')"
+          echo "The root route answered platform '$platform', region '$region', caller's address '$remote'."
+          if [ "$platform" != "AWS ECS" ]; then
+            echo "The platform should be 'AWS ECS'." >&2
+            exit 1
+          fi
+          # The load balancer hands the application the caller's address in X-Forwarded-For. A private address here
+          # means the application reported the load balancer's own address instead (docs/SDD.md section 18).
+          private_ranges='^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
+          if [[ "$remote" =~ $private_ranges ]]; then
+            echo "The reported address is not the caller's; check the forwarded headers." >&2
+            exit 1
+          fi
+
+      - name: Write summary
+        if: always()
+        env:
+          TAG: ${{ steps.name.outputs.tag || inputs.tag }}
+          DIGEST: ${{ steps.copy.outputs.digest }}
+          REVISION: ${{ steps.deploy.outputs.revision }}
+          TASKS: ${{ steps.deploy.outputs.tasks }}
+          COPY_OUTCOME: ${{ steps.copy.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          CHECK_OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          echo "Deploy \`$TAG\` to AWS ECS: copy ${COPY_OUTCOME:-skipped}, deploy ${DEPLOY_OUTCOME:-skipped}, check ${CHECK_OUTCOME:-skipped}." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$DIGEST" ]; then echo "Digest: \`$DIGEST\`." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -n "$REVISION" ]; then echo "Task definition revision $REVISION, task \`$TASKS\`." >> "$GITHUB_STEP_SUMMARY"; fi
