@@ -14,7 +14,7 @@ Replace it with your own value when following the instructions. Do not commit yo
 
 - **An Azure subscription.** A free trial is sufficient.
 - **Azure Cloud Shell.** Open it using the terminal icon in the Azure portal's top bar, and choose **Bash**. It includes the Azure CLI (`az`) and Git, signed in as you, so nothing needs to be installed on your local machine.
-- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1128.8`. The package is public, so Azure copies it without signing in to GitHub.
+- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1128.9`. The package is public, so Azure copies it without signing in to GitHub.
 
 **All commands in this guide run in Cloud Shell**, from a clone of this repository. The first time, clone it:
 
@@ -93,7 +93,7 @@ Cloud Shell disconnects after a while without use. Nothing in Azure is lost when
 Nothing is built here. Azure runs a copy of the image **Publish image** pushed to `ghcr.io`, the same bytes. Name it by its tag. The tag below is an example, so use the newest tag you have:
 
 ```bash
-TAG=2026.1128.8
+TAG=2026.1128.9
 ```
 
 1. **Copy the image**, registry to registry.
@@ -102,7 +102,7 @@ TAG=2026.1128.8
    az acr import --name $REGISTRY --source ghcr.io/mattonweb/multi-cloud-dotnet-container:$TAG --image multi-cloud-dotnet-container:$TAG
    ```
 
-2. **Read the copy's digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag; for `2026.1128.8` it starts with `sha256:023afde9`.
+2. **Read the copy's digest.** A digest is the image's fingerprint. It should be the digest the publish run reported for that tag; for `2026.1128.9` it starts with `sha256:464a4590`.
 
    ```bash
    DIGEST=$(az acr repository show --name $REGISTRY --image multi-cloud-dotnet-container:$TAG --query digest --output tsv) && echo $DIGEST
@@ -154,7 +154,7 @@ az containerapp update --name multi-cloud --resource-group multi-cloud --image $
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.9`.
 2. **Deploy to Azure Container Apps** — Copies the published image into your Azure Container Registry, keeping its digest, and gives it to the existing `multi-cloud` app as a new revision. It then waits until the new revision answers.
 
 The app must already exist, as created in the manual steps above. The deploy workflow changes only the app's image; it does not create or reconfigure the app.

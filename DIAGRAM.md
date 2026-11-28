@@ -25,8 +25,8 @@ BUILD: once for each version of the application
                 +-----------------------------+
                 |  GITHUB CONTAINER REGISTRY  |
                 |                             |
-                |  Tag:    2026.1128.8        |
-                |  Digest: sha256:023afde9... |
+                |  Tag:    2026.1128.9        |
+                |  Digest: sha256:464a4590... |
                 +-----------------------------+
                                |
                                |  the same image, the same digest
@@ -159,7 +159,7 @@ Two of these are easy to mix up, because both end in `.yml` or `.yaml`. A file i
 | Image | The packaged application: its files, the runtime it needs, and the command that starts it. It is built once |
 | Container | One running copy of an image |
 | Registry | A store for images. A platform pulls an image from a registry when it starts a container |
-| Tag | A name for an image that a person can read, such as `2026.1128.8` |
+| Tag | A name for an image that a person can read, such as `2026.1128.9` |
 | Digest | An image's fingerprint, worked out from its contents. Two images with the same digest are the same image |
 | Platform | A cloud service that runs containers |
 | Kubernetes | A system that runs containers on a group of machines called a cluster |

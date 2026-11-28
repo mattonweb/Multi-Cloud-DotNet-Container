@@ -4,7 +4,7 @@ Nine GitHub Actions workflows publish the container image and deploy it. A perso
 
 ## Publish image
 
-[`publish-image.yml`](publish-image.yml) builds and tests the application, builds the container image once, and publishes it to GitHub Container Registry, `ghcr.io`. The image gets a tag made from the date and the run number, such as `2026.1128.8`. This workflow needs no cloud account.
+[`publish-image.yml`](publish-image.yml) builds and tests the application, builds the container image once, and publishes it to GitHub Container Registry, `ghcr.io`. The image gets a tag made from the date and the run number, such as `2026.1128.9`. This workflow needs no cloud account.
 
 ## The deploy workflows
 

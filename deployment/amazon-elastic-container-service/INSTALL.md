@@ -12,7 +12,7 @@ These instructions have no placeholders to fill in. The commands look up your AW
 - **The AWS CLI, version 2.32.0 or later**, on your own computer. Check with `aws --version`. On Windows, open a new terminal after installing it, or the `aws` command is not found.
 - **Docker, running**, with the `buildx` plugin. Docker Desktop includes it. Check with `docker buildx version`.
 - **A bash terminal** that has `envsubst` and `curl`. On macOS and Linux, use the terminal you have. On Windows, use **Git Bash**, which comes with Git for Windows; open it from the Start menu. The Windows command `bash` opens a different shell, which does not have the AWS CLI. To paste into Git Bash, right-click in its window and choose **Paste**; Ctrl+V does not paste there, and a paste made right after it arrives damaged. A damaged line starts with `^[[200~`: press Ctrl+C instead of Enter, because Enter still runs the part of the line inside `$( )`.
-- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1128.8`. The package is public, so AWS copies it without signing in to GitHub.
+- **An image on `ghcr.io`** that the **Publish image** workflow pushed, such as `2026.1128.9`. The package is public, so AWS copies it without signing in to GitHub.
 
 **All commands in this guide run in that bash terminal, on your own computer**, from a clone of this repository, because the Run steps read the file in `deployment/amazon-elastic-container-service/`. The first time, clone it:
 
@@ -175,7 +175,7 @@ Nothing is built here. ECS runs a copy of the image **Publish image** pushed to 
 1. **Name the tag.**
 
    ```bash
-   TAG=2026.1128.8
+   TAG=2026.1128.9
    ```
 
 2. **Make a settings folder for Docker's sign-in.** On Windows, Docker's usual password store answers `The stub received bad data` when given ECR's password. This folder, `docker-config.tmp` in this directory, holds the sign-in instead; git ignores it. The file put in it has one placeholder entry, which is what makes Docker keep the password in the file. Expect `folder made`.
@@ -254,7 +254,7 @@ To read the app's logs, run `aws logs tail /ecs/multi-cloud --since 15m --format
 
 Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([workflows README](../../.github/workflows/README.md)).
 
-1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.8`.
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1128.9`.
 2. **Deploy to AWS ECS** — Copies the published image into ECR, keeping its digest. It then registers the file in `deployment/amazon-elastic-container-service/` with that digest as a new revision, points the service at it, waits until the new task has replaced the old one, and checks through the load balancer that the new task answers.
 
 Everything the one-time setup creates, and the service from the Run steps, must already exist.
