@@ -262,7 +262,7 @@ Everything the one-time setup creates, and the service from the Run steps, must 
 > **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
 >
 > - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
-> - [deploy-aws-ecs.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-aws-ecs.yml)
+> - [deploy-amazon-elastic-container-service.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-amazon-elastic-container-service.yml)
 >
 > All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
 >

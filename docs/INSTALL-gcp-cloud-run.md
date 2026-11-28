@@ -102,7 +102,7 @@ The Cloud Run service must already exist, as created in the manual deployment st
 > **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
 >
 > - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
-> - [deploy-gcp-cloud-run.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-gcp-cloud-run.yml)
+> - [deploy-google-cloud-run.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-google-cloud-run.yml)
 >
 > All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
 >

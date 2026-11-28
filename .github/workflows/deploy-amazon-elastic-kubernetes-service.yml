@@ -7,8 +7,9 @@
 # the same role and secret, so no AWS key is stored anywhere. The cluster must already exist.
 #
 # What must exist before the first run:
-#   - everything the top of deploy-aws-ecs.yml lists: the OpenID Connect provider, the IAM role github-deployer and
-#     the repository secret AWS_ACCOUNT_ID. That role may already push to the one ECR repository;
+#   - everything the top of deploy-amazon-elastic-container-service.yml lists: the OpenID Connect provider, the IAM
+#     role github-deployer and the repository secret AWS_ACCOUNT_ID. That role may already push to the one ECR
+#     repository;
 #   - everything the one-time setup in docs/INSTALL-aws-eks.md creates: the two roles, the tag on the subnets and the
 #     cluster;
 #   - on the role github-deployer, leave to look up the one cluster (eks:DescribeCluster on it, and nothing else in
@@ -67,7 +68,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$ACCOUNT_ID" ]; then
-            echo "The repository secret AWS_ACCOUNT_ID is not set; the top of deploy-aws-ecs.yml describes it." >&2
+            echo "The repository secret AWS_ACCOUNT_ID is not set; the top of deploy-amazon-elastic-container-service.yml describes it." >&2
             exit 1
           fi
           owner="${GITHUB_REPOSITORY_OWNER,,}"
