@@ -1,6 +1,6 @@
 # Multi-Cloud DotNet Container
 
-A single .NET MVC application, packaged as one container image that deploys unchanged to Google Cloud Run, Google Kubernetes Engine (GKE), Azure Container Apps, Azure App Service, Azure Kubernetes Service (AKS) and Oracle Kubernetes Engine (OKE). Amazon ECS on Fargate is in progress. Each platform has a step-by-step install guide.
+A single .NET MVC application, packaged as one container image that deploys unchanged to Google Cloud Run, Google Kubernetes Engine (GKE), AWS ECS on Fargate, AWS Elastic Kubernetes Service (EKS), Azure Container Apps, Azure App Service, Azure Kubernetes Service (AKS) and Oracle Kubernetes Engine (OKE). Each platform has a step-by-step install guide.
 
 This is a lightweight deployment verification application, designed to validate cloud infrastructure and container configuration before deploying a production workload. It provides a set of endpoints and logging behaviors that let you verify connectivity, health checks, HTTP traffic, and error handling without introducing the complexity of a real application.
 
@@ -72,9 +72,9 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ---
 ## Project status
 
-**The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
+**The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on AWS Elastic Kubernetes Service (EKS), on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
 
-**All eight deployment phases are complete.**
+**All nine deployment phases are complete.**
 
 |Phase|Platform|Status|
 |---|---|---|
@@ -86,6 +86,7 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 |6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Complete|
 |8|Oracle Kubernetes Engine|Complete|
+|9|AWS Elastic Kubernetes Service|Complete|
 
 ## Repository contents
 
@@ -104,6 +105,7 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 - [Azure App Service](docs/INSTALL-azure-app-service.md)
 - [Azure Kubernetes Service](docs/INSTALL-azure-aks.md)
 - [Oracle Kubernetes Engine](docs/INSTALL-oracle-oke.md)
+- [AWS Elastic Kubernetes Service](docs/INSTALL-aws-eks.md)
 
 ### Source, design, and license
 
@@ -119,6 +121,7 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 - `deploy/azure-container-apps/` — Container app definition for Azure Container Apps.
 - `deploy/aks/` — Kubernetes manifests for Azure Kubernetes Service.
 - `deploy/oke/` — Kubernetes manifests for Oracle Kubernetes Engine.
+- `deploy/eks/` — Kubernetes manifests for AWS Elastic Kubernetes Service.
 - [`.github/workflows/`](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows) — GitHub Actions workflows:
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.
@@ -128,5 +131,6 @@ Application settings are defined in `appsettings.json` and can be overridden usi
     - **Deploy to Azure App Service** — Deploys the published image to Azure App Service.
     - **Deploy to Azure Kubernetes Service** — Deploys the published image to AKS.
     - **Deploy to Oracle Kubernetes Engine** — Deploys the published image to OKE.
+    - **Deploy to AWS EKS** — Deploys the published image to EKS.
 
-All eight workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.
+All nine workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.

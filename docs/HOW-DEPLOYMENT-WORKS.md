@@ -122,6 +122,7 @@ The idea is the same everywhere. The form differs.
 | Azure App Service | Options on the `az webapp` commands; there is no file | When the app is first created. A later deploy changes only the image |
 | Azure Kubernetes Service | `deploy/aks/` | Every deploy applies the files again, with the new image filled in |
 | Oracle Kubernetes Engine | `deploy/oke/` | Every deploy applies the files again, with the new image filled in |
+| AWS Elastic Kubernetes Service | `deploy/eks/` | Every deploy applies the files again, with the new image filled in |
 
 Some settings files have blanks in them, written like `${IMAGE}`. A blank stands for a value that must stay out of a public repository, such as an account's ID, or one that changes with every version, such as the image's digest. A tool named `envsubst` fills the blanks in just before the file is applied.
 
@@ -145,4 +146,5 @@ Some settings files have blanks in them, written like `${IMAGE}`. A blank stands
 - [Azure App Service](INSTALL-azure-app-service.md)
 - [Azure Kubernetes Service](INSTALL-azure-aks.md)
 - [Oracle Kubernetes Engine](INSTALL-oracle-oke.md)
+- [AWS Elastic Kubernetes Service](INSTALL-aws-eks.md)
 - [The solution design](SDD.md), for why each choice was made
