@@ -250,6 +250,26 @@ To read the app's logs, run `aws logs tail /ecs/multi-cloud --since 15m --format
 
 ---
 
+## Deploy with GitHub Actions
+
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+2. **Deploy to AWS ECS** — Copies the published image into ECR, keeping its digest. It then registers the file in `deploy/aws-ecs/` with that digest as a new revision, points the service at it, waits until the new task has replaced the old one, and checks through the load balancer that the new task answers.
+
+Everything the one-time setup creates, and the service from the Run steps, must already exist.
+
+> **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
+>
+> - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
+> - [deploy-aws-ecs.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-aws-ecs.yml)
+>
+> All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
+>
+> The deploy workflow signs in to AWS with GitHub's own short-lived token, so no AWS key is stored. It needs an OpenID Connect provider for GitHub in IAM, an IAM role named `github-deployer` that trusts it for this repository's `main` branch, and one repository secret. The top of the workflow file lists what must exist. This guide does not cover that setup.
+
+---
+
 ## What is different here
 
 - **The platform** is the AWS ECS row of the table in [SDD.md](SDD.md) section 5: ECS sets `ECS_CONTAINER_METADATA_URI_V4` and `AWS_REGION`, so the application reports "AWS ECS", `aws`, `aws_ecs` and the region, with no service, revision or instance.

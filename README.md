@@ -72,16 +72,16 @@ Application settings are defined in `appsettings.json` and can be overridden usi
 ---
 ## Project status
 
-**The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand. Every one except AWS also deploys through GitHub Actions.
+**The same container image runs on every platform in the plan:** locally, on Google Cloud Run, on Google Kubernetes Engine (GKE), on AWS ECS on Fargate, on Azure Container Apps, on Azure App Service, on Azure Kubernetes Service (AKS), and on Oracle Kubernetes Engine (OKE). Every cloud deployment works by hand and through GitHub Actions.
 
-AWS ECS on Fargate is deployed by hand from its installation guide. Its GitHub Actions workflow is not written yet.
+**All eight deployment phases are complete.**
 
 |Phase|Platform|Status|
 |---|---|---|
 |1|Local development and container execution|Complete|
 |2|Google Cloud Run|Complete|
 |3|Google Kubernetes Engine|Complete|
-|4|AWS ECS on Fargate|Deployed by hand; workflow to come|
+|4|AWS ECS on Fargate|Complete|
 |5|Azure Container Apps|Complete|
 |6|Azure App Service|Complete|
 |7|Azure Kubernetes Service|Complete|
@@ -123,9 +123,10 @@ AWS ECS on Fargate is deployed by hand from its installation guide. Its GitHub A
     - **Publish image** — Builds the application once and publishes the container image to GitHub Container Registry (GHCR).
     - **Deploy to Google Cloud Run** — Deploys the published image to Cloud Run.
     - **Deploy to Google Kubernetes Engine** — Deploys the published image to GKE.
+    - **Deploy to AWS ECS** — Deploys the published image to ECS on Fargate.
     - **Deploy to Azure Container Apps** — Deploys the published image to Azure Container Apps.
     - **Deploy to Azure App Service** — Deploys the published image to Azure App Service.
     - **Deploy to Azure Kubernetes Service** — Deploys the published image to AKS.
     - **Deploy to Oracle Kubernetes Engine** — Deploys the published image to OKE.
 
-All seven workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.
+All eight workflows are currently started manually from the GitHub Actions tab. The deployment workflows consume the image published by the build workflow rather than rebuilding it.

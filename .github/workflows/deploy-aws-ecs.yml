@@ -13,9 +13,13 @@
 # What must exist before the first run:
 #   - everything the one-time setup in docs/INSTALL-aws-ecs.md creates, and the service from its Run steps;
 #   - an OpenID Connect provider in IAM for token.actions.githubusercontent.com, with the audience sts.amazonaws.com;
-#   - the IAM role github-deployer, which trusts that provider for this repository's main branch only. It may push to
-#     the one ECR repository, register task definitions, update and read the one service, read its tasks, pass the
-#     task's execution role to ECS, and read the load balancers' names, and nothing else;
+#   - the IAM role github-deployer, which trusts that provider for this repository's main branch only. The subject
+#     in its trust policy must be exactly the one GitHub presents, which carries the owner's and the repository's
+#     numeric IDs: repo:<owner>@<owner-id>/<repository>@<repository-id>:ref:refs/heads/main, not the plain
+#     repo:<owner>/<repository>:ref:refs/heads/main. AWS's event history shows the subject of a refused sign-in as
+#     the user name of the AssumeRoleWithWebIdentity event. The role may push to the one ECR repository, register
+#     task definitions, update and read the one service, read its tasks, pass the task's execution role to ECS, and
+#     read the load balancers' names, and nothing else;
 #   - one repository secret: AWS_ACCOUNT_ID (the account's 12-digit ID).
 
 name: Deploy to AWS ECS
