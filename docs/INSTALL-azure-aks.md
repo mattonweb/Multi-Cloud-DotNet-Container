@@ -112,6 +112,24 @@ The service answers on plain HTTP at that address. To deploy another image later
 
 To read the app's logs, run `kubectl logs deployment/multi-cloud -n multi-cloud --tail 20`.
 
+## Deploy with GitHub Actions
+
+Two GitHub Actions workflows automate the build and deployment process. Both are started manually from the repository's **Actions** tab ([SDD.md](SDD.md), section 16).
+
+1. **Publish image** — Builds and tests the solution, builds the container image once, and publishes it to GitHub Container Registry (`ghcr.io`) with a versioned tag, such as `2026.1127.7`.
+2. **Deploy to Azure Kubernetes Service** — Copies the published image into your Azure Container Registry, keeping its digest. It then applies the files in `deploy/aks/` with that digest, waits for the rollout, and checks through the gateway that a new pod answers.
+
+The cluster must already exist, as created in the one-time setup above. The workflow creates the namespace, deployment, service and gateway if they are missing.
+
+> **Read the workflow files for the details.** Each one is a short YAML file with comments that explain every step:
+>
+> - [publish-image.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/publish-image.yml)
+> - [deploy-azure-aks.yml](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/blob/main/.github/workflows/deploy-azure-aks.yml)
+>
+> All of the workflows are in [.github/workflows](https://github.com/mattonweb/Multi-Cloud-DotNet-Container/tree/main/.github/workflows).
+>
+> The deploy workflow signs in to Azure the same way the Container Apps workflow does. It needs the same managed identity, `github-deployer`, and the same four repository secrets. This guide does not cover that setup.
+
 ---
 
 ## What is different here
